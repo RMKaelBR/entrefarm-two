@@ -3,7 +3,7 @@ import type { Land } from "../land/land-types";
 import type { Currency, TokenTrack } from "../types";
 
 export type CashCropKind = "rice" | "corn";
-export type LongTermCropKind = "coconut" | "fruit" | "rubber" | "coffee" | "cacao" | "banana";
+export type LongTermCropKind = "coconut" | "fruit" | "rubber" | "coffee" | "cacao" | "banana" | "abaca";
 export type CropKind = CashCropKind | LongTermCropKind;
 export type CashCropDevelopmentTask = "plowing" | "planting";
 export type RiceProductionTask = "harvesting" | "hauling" | "drying";
@@ -43,7 +43,7 @@ export type ProduceInventory = Record<CropKind, Yield>;
 
 // Shared funding API covers cash-crop and long-term development.
 export type CropDevelopmentTask = CashCropDevelopmentTask | CoconutDevelopmentTask | FruitDevelopmentTask | RubberDevelopmentTask | CoffeeDevelopmentTask | CacaoDevelopmentTask | BananaDevelopmentTask;
-export type CropProductionTask = RiceProductionTask | CornProductionTask | CoconutProductionTask | FruitProductionTask | RubberProductionTask | CoffeeProductionTask | CacaoProductionTask | BananaProductionTask;
+export type CropProductionTask = RiceProductionTask | CornProductionTask | CoconutProductionTask | FruitProductionTask | RubberProductionTask | CoffeeProductionTask | CacaoProductionTask | BananaProductionTask | AbacaProductionTask;
 
 export type CropProductionPayment<TCrop extends Crop = Crop> = {
   crop: TCrop;
@@ -258,4 +258,29 @@ export type BananaCrop = {
   lifecycle: LongTermPreparation | BananaYoung | BananaAdult;
 };
 
-export type Crop = CashCrop | CoconutCrop | FruitCrop | RubberCrop | CoffeeCrop | CacaoCrop | BananaCrop;
+export type AbacaDevelopmentTask = LongTermDevelopmentTask;
+export type AbacaProductionTask = "cutting" | "tuxying" | "drying" | "hauling";
+export type AbacaYoung = LongTermDevelopmentTrack;
+
+export type AbacaHarvest =
+  | { stage: "ready"; readyAt: number; expiresAt: number }
+  | { stage: "cut" | "tuxied" | "dried"; quantity: Yield; expiresAt: number };
+
+export type AbacaAdult = {
+  phase: "adult";
+  adultMonth: number;
+  progress: number;
+  harvest: AbacaHarvest | null;
+};
+
+export type AbacaCrop = {
+  kind: "abaca";
+  id: string;
+  landId: Land["id"];
+  startedYear: number;
+  startedMonth: number;
+  purchasing: { seedlingPaid: true };
+  lifecycle: LongTermPreparation | AbacaYoung | AbacaAdult;
+};
+
+export type Crop = CashCrop | CoconutCrop | FruitCrop | RubberCrop | CoffeeCrop | CacaoCrop | BananaCrop | AbacaCrop;

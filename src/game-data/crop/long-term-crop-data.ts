@@ -2,8 +2,9 @@ import { makeYield } from "../yield/calculate-yield";
 import { gold } from "../money/calculate-money";
 import type { Currency } from "../types";
 import type {
-  CacaoDevelopmentTask, CacaoProductionTask, CoffeeDevelopmentTask, CoffeeProductionTask, CoconutDevelopmentTask, CoconutProductionTask, RubberDevelopmentTask, RubberProductionTask,
-  FruitDevelopmentTask, FruitProductionTask, LongTermCropDefinition, BananaDevelopmentTask, BananaProductionTask,
+  CacaoDevelopmentTask, CacaoProductionTask, CoffeeDevelopmentTask, CoffeeProductionTask, CoconutDevelopmentTask, CoconutProductionTask, 
+  RubberDevelopmentTask, RubberProductionTask, FruitDevelopmentTask, FruitProductionTask, BananaDevelopmentTask, BananaProductionTask,
+  AbacaDevelopmentTask, AbacaProductionTask, LongTermCropDefinition,
 } from "./crop-types";
 
 export const LONG_TERM_RULES = {
@@ -114,4 +115,18 @@ export const BANANA_CARD = defineLongTermCrop({
   productionMaintenanceSlots: 2,
   productionCosts: { harvesting: gold(2), hauling: gold(2) } satisfies Record<BananaProductionTask, Currency>,
   readyYield: { high: makeYield(7, 0), low: makeYield(4, 0) },
+});
+
+export const ABACA_CARD = defineLongTermCrop({
+  seedlingCost: gold(5),
+  developmentCosts: { siteClearing: gold(1), seedlingHauling: gold(2), planting: gold(1) } satisfies Record<AbacaDevelopmentTask, Currency>,
+  developmentTokens: 8,
+  developmentMaintenanceSlots: 11,
+  productionTokens: 2,
+  productionMaintenanceSlots: 3,
+  productionCosts: {
+    cutting: gold(1), tuxying: gold(4), drying: gold(1), hauling: gold(2),
+  } satisfies Record<AbacaProductionTask, Currency>,
+  readyYield: { high: makeYield(0, 5), low: makeYield(0, 5) },
+  lateYield: makeYield(0, 4),
 });

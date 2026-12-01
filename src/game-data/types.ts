@@ -40,6 +40,7 @@ export type GameState = {
     fundCropDevelopment: (cropId: Crop["id"], task: CropDevelopmentTask) => boolean;
     fundAllRubberMaintenance: (cropId: Crop["id"]) => boolean;
     fundAllBananaMaintenance: (cropId: Crop["id"]) => boolean;
+    fundAllAbacaMaintenance: (cropId: Crop["id"]) => boolean;
     fundAllCacaoMaintenance: (cropId: Crop["id"]) => boolean;
     fundAllCoffeeMaintenance: (cropId: Crop["id"]) => boolean;
     fundAllFruitMaintenance: (cropId: Crop["id"]) => boolean;

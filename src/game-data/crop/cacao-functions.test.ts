@@ -1,13 +1,13 @@
 import { expect, it, vi } from "vitest";
 import { createCrop, prepareCropDevelopment, prepareCropMaintenance, prepareCropProduction, tickCrops } from "./crop-functions";
 import { cacaoAdultWeight, cacaoAvailableYield, cacaoHighChance, matureCacaoIfReady, newCacaoAdult, prepareCacaoFullMaintenance, prepareCacaoMaintenance, prepareCacaoPreparation, prepareCacaoProduction, tickCacao, tickCacaoAdult } from "./cacao-functions";
-import { newLongTermYoung } from "./long-term-crop-functions";
+import { newLongTermYoung, RandomSource } from "./long-term-crop-functions";
 import { makeYield } from "../yield/calculate-yield";
 import type { CacaoAdult, CacaoCrop } from "./crop-types";
 
 const noDraw = () => { throw Error("Unexpected random draw"); };
 const tree = (lifecycle: CacaoCrop["lifecycle"]): CacaoCrop => ({ ...createCrop("cacao", "land", 1, 1), lifecycle });
-function to(life: CacaoAdult, month: number, random = noDraw): CacaoAdult {
+function to(life: CacaoAdult, month: number, random: RandomSource = noDraw): CacaoAdult {
   while (life.adultMonth < month) {
     const scheduled = life.nextReadyAt;
     life = tickCacaoAdult(life, random);

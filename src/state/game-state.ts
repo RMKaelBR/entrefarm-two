@@ -1,6 +1,7 @@
 import { addProduceToInventory, createProduceInventory } from "@/game-data/crop/produce-functions";
 import { prepareCacaoFullMaintenance } from "@/game-data/crop/cacao-functions";
 import { prepareBananaFullMaintenance } from "@/game-data/crop/banana-functions";
+import { prepareAbacaMaintenance } from "@/game-data/crop/abaca-functions";
 import { prepareCoffeeFullMaintenance } from "@/game-data/crop/coffee-functions";
 import { prepareRubberFullMaintenance } from "@/game-data/crop/rubber-functions";
 import { canCollectFruit, fruitYield, collectFruitCycle, prepareFruitFullMaintenance } from "@/game-data/crop/fruit-functions";
@@ -423,6 +424,23 @@ export const useGameStore = create<GameState>((set, get) => ({
         return committed;
     },
 
+    fundAllAbacaMaintenance: (cropId) => {
+        let committed = false;
+        set((state) => {
+            const crop = state.crops.find((item) => item.id === cropId);
+            if (!crop || crop.kind !== "abaca") return state;
+            const payment = prepareAbacaMaintenance(crop, "all");
+            if (!payment || !hasWholeGold(state.wallet, payment.cost)) return state;
+            committed = true;
+            return {
+                ...state,
+                wallet: subCurrency(state.wallet, payment.cost),
+                crops: state.crops.map((item) => item.id === cropId ? payment.crop : item),
+            };
+        });
+        return committed;
+    },
+
     fundCropProduction: (cropId, task) => {
         let committed = false;
         set((state) => {
@@ -477,7 +495,7 @@ export const useGameStore = create<GameState>((set, get) => ({
                 };
             }
 
-            if (crop.kind === "rubber" || crop.kind === "coffee" || crop.kind === "cacao" || crop.kind === "banana") return state;
+            if (crop.kind === "rubber" || crop.kind === "coffee" || crop.kind === "cacao" || crop.kind === "banana" || crop.kind === "abaca") return state;
             if (!isCashCropMature(crop) || !isCropProductionPaid(crop)) return state;
             const produceInventory = addProduceToInventory(state.produceInventory, crop.kind, getCropYield(crop));
             committed = true;
