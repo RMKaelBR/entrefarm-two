@@ -1,6 +1,7 @@
 "use client";
 
 import type { Crop } from "@/game-data/crop/crop-types";
+import { AbacaCropComponent } from "./abaca-crop";
 import { CacaoCropComponent } from "./cacao-crop";
 import { CoffeeCropComponent } from "./coffee-crop";
 import { RubberCropComponent } from "./rubber-crop";
@@ -11,6 +12,7 @@ import { BananaCropComponent } from "./banana-crop";
 
 export function ActiveCrop({ crop }: { crop: Crop }) {
     switch (crop.kind) {
+        case "abaca": return <AbacaCropComponent crop={crop} />;
         case "cacao": return <CacaoCropComponent crop={crop} />;
         case "banana": return <BananaCropComponent crop={crop} />;
         case "coffee": return <CoffeeCropComponent crop={crop} />;

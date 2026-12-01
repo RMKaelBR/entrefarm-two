@@ -1,4 +1,4 @@
-import { BANANA_CARD, CACAO_CARD, COFFEE_CARD, COCONUT_CARD, FRUIT_CARD, RUBBER_CARD } from "./long-term-crop-data";
+import { BANANA_CARD, CACAO_CARD, COFFEE_CARD, COCONUT_CARD, FRUIT_CARD, RUBBER_CARD, ABACA_CARD } from "./long-term-crop-data";
 import type { CropKind } from "./crop-types";
 import type { Land } from "../land/land-types";
 import type { Currency } from "../types";
@@ -43,6 +43,13 @@ export const CROP_DEFINITIONS = {
         kind: "coconut", name: "Coconut", emoji: "🥥", purchaseLabel: "Seedling",
         purchaseCost: COCONUT_CARD.seedlingCost,
         getPlacementBlockReason: () => null,
+    },
+    abaca: {
+        kind: "abaca", name: "Abaca", emoji: "🌿", purchaseLabel: "Seedling",
+        purchaseCost: ABACA_CARD.seedlingCost,
+        getPlacementBlockReason: (land: Land) => land.category === "foothills"
+            ? null
+            : "Abaca requires Foothills.",
     },
     rice: {
         kind: "rice", name: "Rice", emoji: "🌾", purchaseLabel: "Seeds",

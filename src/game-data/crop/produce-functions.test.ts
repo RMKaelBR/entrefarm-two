@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeYield, tenthsToYield } from "../yield/calculate-yield";
 import { addProduceToInventory, createProduceInventory } from "./produce-functions";
 
-const kinds = ["rice", "corn", "coconut", "fruit", "rubber", "coffee", "cacao", "banana"] as const;
+const kinds = ["rice", "corn", "coconut", "fruit", "rubber", "coffee", "cacao", "banana", "abaca"] as const;
 
 describe("produce inventory", () => {
   it("creates a separate zero quantity for every crop in each inventory", () => {
