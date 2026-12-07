@@ -1,7 +1,8 @@
 import { createProduceInventory } from "@/game-data/crop/produce-functions";
 import { makeYield } from "@/game-data/yield/calculate-yield";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearLand, createLand } from "@/game-data/land/land-functions";
+import { LAND_PRESETS } from "@/game-data/land/land-data";
+import { clearLand, createLand, getLandMap, getSharedEdgeNeighbors } from "@/game-data/land/land-functions";
 import { LAND_ORIGINS } from "@/game-data/land/land-types";
 import type { Child } from "@/game-data/types";
 import { useGameStore } from "./game-state";
@@ -30,6 +31,7 @@ describe("game lifecycle", () => {
       wallet: { gold: 20, silver: 0 },
       bank: { gold: 0, silver: 0 },
       lands: [],
+      unownedLands: [],
       loans: [],
       children: [],
       hasActiveGame: false,
@@ -37,14 +39,16 @@ describe("game lifecycle", () => {
   });
 
   it("boots with deterministic data and no active game", () => {
-    expect(useGameStore.getInitialState().produceInventory).toEqual(createProduceInventory());
-    expect(useGameStore.getState()).toMatchObject({
+    const initialState = useGameStore.getInitialState();
+    expect(initialState.produceInventory).toEqual(createProduceInventory());
+    expect(initialState).toMatchObject({
       year: 1,
       quarter: 1,
       month: 1,
       wallet: { gold: 20, silver: 0 },
       bank: { gold: 0, silver: 0 },
       lands: [],
+      unownedLands: [],
       loans: [],
       children: [],
       hasActiveGame: false,
@@ -63,9 +67,16 @@ describe("game lifecycle", () => {
       bank: { gold: 0, silver: 0 },
       hasActiveGame: true,
     });
-    expect(state.lands.map((land) => land.origin)).toEqual(LAND_ORIGINS);
+    expect(state.lands).toMatchObject([
+      { coordinate: "A2", origin: "forestedPlains", isCleared: false, isIrrigated: false },
+      { coordinate: "A3", origin: "plains", isCleared: true, isIrrigated: false },
+      { coordinate: "A4", origin: "riverlands", isCleared: true, isIrrigated: true },
+    ]);
+    expect(state.unownedLands).toHaveLength(27);
+    const board = [...state.lands, ...state.unownedLands];
+    expect(new Set(board.map((land) => land.coordinate)).size).toBe(30);
     expect(state.children).toHaveLength(2);
-    expect(new Set(state.lands.map((land) => land.id)).size).toBe(LAND_ORIGINS.length);
+    expect(new Set(state.lands.map((land) => land.id)).size).toBe(3);
     expect(new Set(state.children.map((child) => child.id)).size).toBe(2);
   });
 
@@ -221,6 +232,7 @@ describe("owned land store actions", () => {
     useGameStore.setState({
       wallet: { gold: 0, silver: 0 },
       lands: [createLand("forestedPlains")],
+      unownedLands: [],
       loans: [],
       hasActiveGame: true,
     });
@@ -228,16 +240,18 @@ describe("owned land store actions", () => {
 
   it("resets to an active new game with fresh lands and children", () => {
     const beforeInventory = { ...createProduceInventory(), corn: makeYield(3), fruit: makeYield(2, 3) };
-    const beforeReset = LAND_ORIGINS.map(createLand);
-    const beforeChildren = [makeAdultChild({ id: "before-1" })];
+    useGameStore.getState().startNewGame();
+    const beforeReset = useGameStore.getState();
+    const beforeMap = getLandMap(beforeReset.lands, beforeReset.unownedLands);
+    const beforeIds = new Set(beforeMap.map(({ land }) => land.id));
+    const forested = beforeReset.lands.find((land) => land.coordinate === "A2")!;
+    expect(beforeReset.clearOwnedLand(forested.id)).toBe(true);
+    const developed = useGameStore.getState();
+    const a2 = getSharedEdgeNeighbors("A3", developed.lands, developed.unownedLands)
+      .find(({ coordinate }) => coordinate === "A2");
+    expect(a2?.land).toMatchObject({ id: forested.id, coordinate: "A2", isCleared: true });
 
-    useGameStore.setState({
-      wallet: { gold: 20, silver: 0 },
-      produceInventory: beforeInventory,
-      lands: beforeReset,
-      children: beforeChildren,
-      hasActiveGame: true,
-    });
+    useGameStore.setState({ produceInventory: beforeInventory });
 
     useGameStore.getState().resetAll();
 
@@ -250,26 +264,33 @@ describe("owned land store actions", () => {
     }
     expect(resetState.wallet).toEqual({ gold: 20, silver: 0 });
     expect(resetState.hasActiveGame).toBe(true);
-    expect(resetState.lands.map((land) => land.origin)).toEqual(LAND_ORIGINS);
-    expect(new Set(resetState.lands.map((land) => land.id)).size).toBe(LAND_ORIGINS.length);
-    expect(resetState.lands.map((land) => land.id)).not.toEqual(
-      beforeReset.map((land) => land.id),
-    );
+    expect(resetState.lands.map((land) => land.coordinate)).toEqual(["A2", "A3", "A4"]);
+    expect(new Set(resetState.lands.map((land) => land.id)).size).toBe(3);
+    expect(resetState.unownedLands).toHaveLength(27);
+    const resetMap = getLandMap(resetState.lands, resetState.unownedLands);
+    expect(resetMap).toHaveLength(30);
+    expect(resetMap.map(({ coordinate }) => coordinate)).toEqual(beforeMap.map(({ coordinate }) => coordinate));
+    expect(resetMap.every(({ land }) => !beforeIds.has(land.id))).toBe(true);
     expect(resetState.children).toHaveLength(2);
     expect(resetState.children.map((child) => child.id)).not.toEqual(
-      beforeChildren.map((child) => child.id),
+      beforeReset.children.map((child) => child.id),
     );
 
-    resetState.lands.forEach((land, index) => {
-      const expected = createLand(LAND_ORIGINS[index]);
-      expect(land).toEqual({ ...expected, id: expect.any(String) });
+    resetState.lands.forEach((land) => {
+      const expected = LAND_PRESETS[land.origin].initialState;
+      expect(land).toEqual({
+        ...expected,
+        origin: land.origin,
+        coordinate: land.coordinate,
+        id: expect.any(String),
+      });
       expect(land.currentValue).not.toBe(expected.currentValue);
     });
   });
 
   it("clears and irrigates only the targeted parcel", () => {
-    const target = createLand("forestedPlains");
-    const sameOriginNeighbor = createLand("forestedPlains");
+    const target = { ...createLand("forestedPlains"), coordinate: "A2" } as const;
+    const sameOriginNeighbor = { ...createLand("forestedPlains"), coordinate: "B2" } as const;
     const originalLands = [target, sameOriginNeighbor];
     useGameStore.setState({
       wallet: { gold: 20, silver: 0 },
@@ -283,6 +304,7 @@ describe("owned land store actions", () => {
     expect(afterClearing.lands[0]).not.toBe(target);
     expect(afterClearing.lands[0]).toMatchObject({
       id: target.id,
+      coordinate: target.coordinate,
       isCleared: true,
       isIrrigated: false,
       currentValue: { gold: 40, silver: 0 },
@@ -296,11 +318,24 @@ describe("owned land store actions", () => {
     expect(afterIrrigation.lands[0]).not.toBe(afterClearing.lands[0]);
     expect(afterIrrigation.lands[0]).toMatchObject({
       id: target.id,
+      coordinate: target.coordinate,
       isCleared: true,
       isIrrigated: true,
       currentValue: { gold: 50, silver: 0 },
     });
     expect(afterIrrigation.lands[1]).toBe(sameOriginNeighbor);
+  });
+
+  it("rejects development and collateral actions on unowned parcels", () => {
+    useGameStore.getState().startNewGame();
+    const before = useGameStore.getState();
+    const b2 = before.unownedLands.find((land) => land.coordinate === "B2")!;
+    const b3 = before.unownedLands.find((land) => land.coordinate === "B3")!;
+
+    expect(before.clearOwnedLand(b2.id)).toBe(false);
+    expect(before.irrigateOwnedLand(b3.id)).toBe(false);
+    expect(before.takeLandLoan(b3.id)).toBe(false);
+    expect(useGameStore.getState()).toBe(before);
   });
 
   it("rejects an unknown parcel id without changing state", () => {

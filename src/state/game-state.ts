@@ -28,7 +28,6 @@ import {
 import { addCurrency, canAffordCurrency, subCurrency } from '@/game-data/money/calculate-money';
 import { advanceWorldTime } from '@/game-data/time/advance-time';
 import { Child, GameState, QUARTERLY_TUITION_COST } from '@/game-data/types';
-import { LAND_ORIGINS } from '@/game-data/land/land-types';
 import {
     CLEARING_COST_GOLD,
     IRRIGATION_COST_GOLD,
@@ -37,8 +36,8 @@ import {
     canClearLand,
     canIrrigateLand,
     clearLand,
+    createStartingLandMap,
     irrigateLand,
-    createLand,
 } from '@/game-data/land/land-functions';
 import {
     accrueLoanForYear,
@@ -46,9 +45,6 @@ import {
     carryOverLoan as transitionLoanCarryOver,
     createLoan,
 } from '@/game-data/loan/loan-functions';
-
-const createInitialLands = () =>
-    LAND_ORIGINS.map((origin) => createLand(origin));
 
 const initialState: Pick<
     GameState,
@@ -58,6 +54,7 @@ const initialState: Pick<
     | 'wallet'
     | 'bank'
     | 'lands'
+    | 'unownedLands'
     | 'loans'
     | 'children'
     | 'crops'
@@ -71,6 +68,7 @@ const initialState: Pick<
     wallet: { gold: 20, silver: 0 },
     bank: { gold: 0, silver: 0 },
     lands: [],
+    unownedLands: [],
     loans: [],
     children: [],
     crops: [],
@@ -101,7 +99,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             ...initialState,
             wallet: { ...initialState.wallet },
             bank: { ...initialState.bank },
-            lands: createInitialLands(),
+            ...createStartingLandMap(),
             loans: [],
             children: [createChild(), createChild()],
             crops: [],

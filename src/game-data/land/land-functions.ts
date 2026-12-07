@@ -1,7 +1,9 @@
-import { CLEARING_COST_GOLD, IRRIGATION_COST_GOLD, LAND_CATEGORY_DEFINITIONS, LAND_PRESETS } from "./land-data";
+import { CLEARING_COST_GOLD, IRRIGATION_COST_GOLD, LAND_CATEGORY_DEFINITIONS, LAND_MAP_LAYOUT, LAND_PRESETS } from "./land-data";
 import { addCurrency } from "../money/calculate-money";
 import type { Currency } from "../types";
-import type { Elevation, Land, LandOrigin, PlainsLand } from "./land-types";
+import type { BoardLand, Elevation, Land, LandCoordinate, LandOrigin, PlainsLand } from "./land-types";
+
+const STARTING_LAND_COORDINATES = new Set<LandCoordinate>(["A2", "A3", "A4"]);
 
 export function createLand(origin: LandOrigin): Land {
     const id = crypto.randomUUID();
@@ -35,6 +37,49 @@ export function createLand(origin: LandOrigin): Land {
                 currentValue: { ...LAND_PRESETS.riverlands.initialState.currentValue },
             };
     }
+}
+
+export function createStartingLandMap() {
+    const lands: BoardLand[] = [];
+    const unownedLands: BoardLand[] = [];
+
+    for (const { coordinate, origin } of LAND_MAP_LAYOUT) {
+        const land: BoardLand = { ...createLand(origin), coordinate };
+        const collection = STARTING_LAND_COORDINATES.has(coordinate) ? lands : unownedLands;
+        collection.push(land);
+    }
+
+    return { lands, unownedLands };
+}
+
+export function getLandMap(lands: readonly Land[], unownedLands: readonly BoardLand[]) {
+    const byCoordinate = new Map<LandCoordinate, { land: Land; isOwned: boolean }>();
+
+    for (const land of unownedLands) {
+        byCoordinate.set(land.coordinate, { land, isOwned: false });
+    }
+    for (const land of lands) {
+        if (land.coordinate !== undefined) {
+            byCoordinate.set(land.coordinate, { land, isOwned: true });
+        }
+    }
+
+    return LAND_MAP_LAYOUT.flatMap(({ coordinate }) => {
+        const tile = byCoordinate.get(coordinate);
+        return tile ? [{ coordinate, ...tile }] : [];
+    });
+}
+
+export function getSharedEdgeNeighbors(
+    coordinate: LandCoordinate,
+    lands: readonly Land[],
+    unownedLands: readonly BoardLand[],
+) {
+    return getLandMap(lands, unownedLands).filter(({ coordinate: neighbor }) => {
+        const columnDistance = Math.abs(neighbor.charCodeAt(0) - coordinate.charCodeAt(0));
+        const rowDistance = Math.abs(Number(neighbor[1]) - Number(coordinate[1]));
+        return columnDistance + rowDistance === 1;
+    });
 }
 
 type UnclearedPlainsLand = Extract<
