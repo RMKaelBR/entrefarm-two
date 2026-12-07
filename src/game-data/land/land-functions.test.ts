@@ -10,8 +10,11 @@ import {
     canIrrigateLand,
     clearLand,
     createLand,
+    createStartingLandMap,
     getConstructionCostMultiplier,
     getLandElevation,
+    getLandMap,
+    getSharedEdgeNeighbors,
     irrigateLand,
     withLandCurrentValue,
 } from "./land-functions";
@@ -46,6 +49,61 @@ describe("createLand", () => {
         expect(first).not.toBe(second);
         expect(first.id).not.toBe(second.id);
         expect(first.currentValue).not.toBe(second.currentValue);
+    });
+});
+
+describe("starting land map", () => {
+    it("creates one unique parcel per coordinate and displays terrain in row order", () => {
+        const { lands, unownedLands } = createStartingLandMap();
+        const parcels = [...lands, ...unownedLands];
+        const coordinates = [1, 2, 3, 4, 5].flatMap((row) =>
+            Array.from("ABCDEF", (column) => `${column}${row}`),
+        );
+        const rowOrigins = ["foothills", "forestedPlains", "plains", "riverlands", "plains"];
+
+        expect(parcels).toHaveLength(30);
+        expect(new Set(parcels.map((land) => land.coordinate))).toEqual(new Set(coordinates));
+        expect(new Set(parcels.map((land) => land.id)).size).toBe(30);
+        expect(getLandMap(lands, unownedLands).map((tile) => tile.coordinate)).toEqual(coordinates);
+        for (const [index, origin] of rowOrigins.entries()) {
+            const row = parcels.filter((land) => land.coordinate.endsWith(String(index + 1)));
+            expect(row.map((land) => land.origin)).toEqual(Array(6).fill(origin));
+        }
+        const riverlands = parcels.filter((land) => land.origin === "riverlands");
+        expect(riverlands).toHaveLength(6);
+        expect(unownedLands.filter((land) => land.origin === "riverlands")).toHaveLength(5);
+        for (const land of riverlands) {
+            expect(land).toMatchObject({ isCleared: true, isIrrigated: true });
+        }
+    });
+
+    it.each([
+        ["A3", ["A2", "A4", "B3"]],
+        ["B3", ["A3", "B2", "B4", "C3"]],
+        ["A1", ["A2", "B1"]],
+        ["F1", ["E1", "F2"]],
+    ] as const)("finds the shared-edge neighbors of %s", (coordinate, expected) => {
+        const { lands, unownedLands } = createStartingLandMap();
+        const neighbors = getSharedEdgeNeighbors(coordinate, lands, unownedLands);
+
+        expect(neighbors.map((neighbor) => neighbor.coordinate).sort()).toEqual(expected);
+    });
+
+    it("reflects the transfer of an unowned neighbor without changing the parcel", () => {
+        const { lands, unownedLands } = createStartingLandMap();
+        const parcel = unownedLands.find((land) => land.coordinate === "B3")!;
+        const neighborsBefore = getSharedEdgeNeighbors("A3", lands, unownedLands);
+        expect(neighborsBefore).toContainEqual({ coordinate: "B3", land: parcel, isOwned: false });
+
+        const neighborsAfter = getSharedEdgeNeighbors(
+            "A3",
+            [...lands, parcel],
+            unownedLands.filter((land) => land.id !== parcel.id),
+        );
+        const transferred = neighborsAfter.find((neighbor) => neighbor.coordinate === "B3");
+
+        expect(transferred?.isOwned).toBe(true);
+        expect(transferred?.land).toBe(parcel);
     });
 });
 

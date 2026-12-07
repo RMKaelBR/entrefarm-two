@@ -1,5 +1,21 @@
 import type { Currency } from "../types";
-import type { Elevation, Land, LandCategory, LandOrigin } from "./land-types";
+import { LAND_COLUMNS, LAND_ROWS } from "./land-types";
+import type { Elevation, Land, LandCategory, LandOrigin, LandRow } from "./land-types";
+
+const LAND_ROW_ORIGINS = {
+    1: "foothills",
+    2: "forestedPlains",
+    3: "plains",
+    4: "riverlands",
+    5: "plains",
+} as const satisfies Record<LandRow, LandOrigin>;
+
+export const LAND_MAP_LAYOUT = LAND_ROWS.flatMap((row) =>
+    LAND_COLUMNS.map((column) => ({
+        coordinate: `${column}${row}` as const,
+        origin: LAND_ROW_ORIGINS[row],
+    })),
+);
 
 export type LandCategoryDefinition = {
     label: string;
@@ -32,7 +48,7 @@ export const IRRIGATION_COST_GOLD = {
 
 type LandInitialState = Land extends infer LandVariant
     ? LandVariant extends Land
-        ? Omit<LandVariant, "id" | "origin">
+        ? Omit<LandVariant, "id" | "origin" | "coordinate">
         : never
     : never;
 

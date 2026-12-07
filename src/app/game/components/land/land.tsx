@@ -10,6 +10,7 @@ import {
     canIrrigateLand,
     getConstructionCostMultiplier,
     getLandElevation,
+    getLandMap,
 } from "@/game-data/land/land-functions";
 import {
     calculateLoanPrincipal,
@@ -22,6 +23,7 @@ import { Button } from "../button";
 
 export const LandComponent = () => {
     const lands = useGameStore((state) => state.lands);
+    const unownedLands = useGameStore((state) => state.unownedLands);
     const loans = useGameStore((state) => state.loans);
     const wallet = useGameStore((state) => state.wallet);
     const clearOwnedLand = useGameStore((state) => state.clearOwnedLand);
@@ -29,9 +31,32 @@ export const LandComponent = () => {
     const takeLandLoan = useGameStore((state) => state.takeLandLoan);
     const repayLoan = useGameStore((state) => state.repayLoan);
     const carryOverLoan = useGameStore((state) => state.carryOverLoan);
+    const tiles = getLandMap(lands, unownedLands);
 
     return (
         <section className="space-y-3">
+            <section className="space-y-2" aria-labelledby="land-map-heading">
+                <h2 id="land-map-heading" className="font-semibold">Land Map</h2>
+                <div className="overflow-x-auto">
+                    <ul role="list" className="grid min-w-[22rem] max-w-lg grid-cols-6 gap-1">
+                        {tiles.map(({ coordinate, land, isOwned }) => (
+                            <li
+                                key={coordinate}
+                                className={[
+                                    "flex aspect-square flex-col items-center justify-center",
+                                    "rounded border text-center text-[10px] leading-tight",
+                                    land.origin === "riverlands" ? "bg-sky-100" : "bg-white",
+                                    isOwned ? "border-emerald-700" : "border-slate-300",
+                                ].join(" ")}
+                            >
+                                <span className="font-semibold">{coordinate}</span>
+                                <span>{LAND_PRESETS[land.origin].label}</span>
+                                {isOwned && <span className="font-semibold text-emerald-800">Owned</span>}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
             <h2 className="font-semibold">Owned Land</h2>
             <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                 {lands.map((land) => {
@@ -50,6 +75,12 @@ export const LandComponent = () => {
                             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                                 <dt>Land ID</dt>
                                 <dd className="min-w-0 break-all">{land.id}</dd>
+                                {land.coordinate && (
+                                    <>
+                                        <dt>Coordinate</dt>
+                                        <dd>{land.coordinate}</dd>
+                                    </>
+                                )}
                                 <dt>Parcel</dt>
                                 <dd>
                                     <span aria-hidden="true">

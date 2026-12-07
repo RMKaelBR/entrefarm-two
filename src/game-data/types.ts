@@ -2,7 +2,7 @@ import type {
   Crop, CropKind, CropDevelopmentTask, CropProductionTask,
   CropPlantingRecord, ProduceInventory,
 } from "./crop/crop-types";
-import type { Land } from "./land/land-types";
+import type { BoardLand, Land } from "./land/land-types";
 import type { Loan } from "./loan/loan-types";
 
 export type GameState = {
@@ -12,6 +12,7 @@ export type GameState = {
     wallet: Currency;
     bank: Currency;
     lands: Land[];
+    unownedLands: BoardLand[];
     loans: Loan[];
     children: Child[];
     crops: Crop[];
