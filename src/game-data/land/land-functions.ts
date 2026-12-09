@@ -1,5 +1,5 @@
 import { CLEARING_COST_GOLD, IRRIGATION_COST_GOLD, LAND_CATEGORY_DEFINITIONS, LAND_MAP_LAYOUT, LAND_PRESETS } from "./land-data";
-import { addCurrency } from "../money/calculate-money";
+import { addCurrency, canAffordCurrency } from "../money/calculate-money";
 import type { Currency } from "../types";
 import type { BoardLand, Elevation, Land, LandCoordinate, LandOrigin, PlainsLand } from "./land-types";
 
@@ -100,6 +100,46 @@ export function canIrrigateLand(land: Land): land is IrrigablePlainsLand {
     return land.category === "plains"
         && land.isCleared === true
         && land.isIrrigated === false;
+}
+
+export type IrrigationPurchaseBlocker =
+    | "not-owned"
+    | "upland"
+    | "uncleared"
+    | "already-irrigated"
+    | "no-water-access"
+    | "insufficient-funds";
+
+type IrrigationPurchaseCheck =
+    | { allowed: true; land: IrrigablePlainsLand }
+    | { allowed: false; reason: IrrigationPurchaseBlocker };
+
+export function checkIrrigationPurchase(
+    landId: Land["id"],
+    lands: readonly Land[],
+    unownedLands: readonly BoardLand[],
+    wallet: Currency,
+): IrrigationPurchaseCheck {
+    const land = lands.find((parcel) => parcel.id === landId);
+    if (!land) return { allowed: false, reason: "not-owned" };
+
+    if (!canIrrigateLand(land)) {
+        if (land.category === "foothills") return { allowed: false, reason: "upland" };
+        if (land.isIrrigated) return { allowed: false, reason: "already-irrigated" };
+        return { allowed: false, reason: "uncleared" };
+    }
+
+    const hasWaterAccess = land.coordinate !== undefined
+        && getSharedEdgeNeighbors(land.coordinate, lands, unownedLands).some(
+            ({ land: neighbor }) => neighbor.origin === "riverlands"
+                || (neighbor.category === "plains" && neighbor.isIrrigated),
+        );
+    if (!hasWaterAccess) return { allowed: false, reason: "no-water-access" };
+    if (!canAffordCurrency(wallet, IRRIGATION_COST_GOLD)) {
+        return { allowed: false, reason: "insufficient-funds" };
+    }
+
+    return { allowed: true, land };
 }
 
 export function clearLand(land: Land): Land {

@@ -4,12 +4,18 @@ import type { Crop } from "@/game-data/crop/crop-types";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createCrop, prepareCropDevelopment } from "@/game-data/crop/crop-functions";
 import type { CropPlantingRecord } from "@/game-data/crop/crop-types";
-import { createLand } from "@/game-data/land/land-functions";
+import { createLand, createStartingLandMap } from "@/game-data/land/land-functions";
 import { createLoan } from "@/game-data/loan/loan-functions";
 import { useGameStore } from "./game-state";
 
-const prepareDevelopedCrop = () => {
-  const landId = useGameStore.getState().lands[0].id;
+const setRiceIrrigationBoard = (gold: number) => {
+  const board = createStartingLandMap();
+  const a3 = board.lands.find((land) => land.coordinate === "A3")!;
+  useGameStore.setState({ ...board, wallet: { gold, silver: 0 } });
+  return a3;
+};
+
+const prepareDevelopedCrop = (landId = useGameStore.getState().lands[0].id) => {
   expect(useGameStore.getState().startCropPlanting("rice", landId)).toBe(true);
   const cropId = useGameStore.getState().crops[0].id;
   expect(useGameStore.getState().fundCropDevelopment(cropId, "plowing")).toBe(true);
@@ -312,9 +318,8 @@ describe("irrigated rice store actions", () => {
   });
 
   it.each(["plowing", "planting"] as const)("records irrigation at completion when %s is paid first", (first) => {
-    const land = createLand("plains");
+    const land = setRiceIrrigationBoard(100);
     const state = () => useGameStore.getState();
-    useGameStore.setState({ lands: [land], wallet: { gold: 100, silver: 0 } });
     expect(state().startCropPlanting("rice", land.id)).toBe(true);
     const id = state().crops[0].id;
     expect(state().fundCropDevelopment(id, first)).toBe(true);
@@ -327,15 +332,18 @@ describe("irrigated rice store actions", () => {
     const before = state();
     expect(state().fundCropDevelopment(id, last)).toBe(false);
     expect(state()).toBe(before);
+    matureCurrentCrop();
+    fundProduction(id);
+    expect(state().collectCropProduce(id)).toBe(true);
+    expect(state().produceInventory.rice).toEqual(makeYield(3));
   });
 
   it("rechecks irrigation after an unaffordable completion and rejects a missing parcel", () => {
-    const land = createLand("plains");
+    const land = setRiceIrrigationBoard(3);
     const state = () => useGameStore.getState();
-    useGameStore.setState({ lands: [land], wallet: { gold: 3, silver: 0 } });
-    state().startCropPlanting("rice", land.id);
+    expect(state().startCropPlanting("rice", land.id)).toBe(true);
     const id = state().crops[0].id;
-    state().fundCropDevelopment(id, "plowing");
+    expect(state().fundCropDevelopment(id, "plowing")).toBe(true);
     const before = state();
     expect(state().fundCropDevelopment(id, "planting")).toBe(false);
     expect(state()).toBe(before);
@@ -350,13 +358,16 @@ describe("irrigated rice store actions", () => {
     useGameStore.setState({ lands });
     expect(state().fundCropDevelopment(id, "planting")).toBe(true);
     expect(state().crops[0]).toMatchObject({ irrigationBonus: true });
+    matureCurrentCrop();
+    fundProduction(id);
+    expect(state().collectCropProduce(id)).toBe(true);
+    expect(state().produceInventory.rice).toEqual(makeYield(3));
   });
 
   it.each([0, 1, 2])("keeps irrigation added after %s growth advances for the next planting", (advances) => {
-    const land = createLand("plains");
+    const land = setRiceIrrigationBoard(100);
     const state = () => useGameStore.getState();
-    useGameStore.setState({ lands: [land], wallet: { gold: 100, silver: 0 } });
-    const id = prepareDevelopedCrop();
+    const id = prepareDevelopedCrop(land.id);
     for (let i = 0; i < advances; i++) state().advanceWorldTime();
     const before = state().crops;
     expect(state().irrigateOwnedLand(land.id)).toBe(true);
@@ -371,10 +382,14 @@ describe("irrigated rice store actions", () => {
     expect(next.id).not.toBe(id);
     expect(next).toMatchObject({ irrigationBonus: null, maintenancePaid: 0, maturity: { timeTokens: 0 }, development: { plowing: false, planting: false } });
     const wallet = state().wallet.gold;
-    state().fundCropDevelopment(next.id, "plowing");
-    state().fundCropDevelopment(next.id, "planting");
+    expect(state().fundCropDevelopment(next.id, "plowing")).toBe(true);
+    expect(state().fundCropDevelopment(next.id, "planting")).toBe(true);
     expect(state().wallet.gold).toBe(wallet - 3);
     expect(state().crops[0]).toMatchObject({ irrigationBonus: true });
+    matureCurrentCrop();
+    fundProduction(next.id);
+    expect(state().collectCropProduce(next.id)).toBe(true);
+    expect(state().produceInventory.rice).toEqual(makeYield(5));
   });
 
   it("keeps staggered parcels independent after irrigation is removed in test state", () => {

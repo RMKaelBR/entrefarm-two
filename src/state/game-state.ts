@@ -34,7 +34,7 @@ import {
 } from '@/game-data/land/land-data';
 import {
     canClearLand,
-    canIrrigateLand,
+    checkIrrigationPurchase,
     clearLand,
     createStartingLandMap,
     irrigateLand,
@@ -245,18 +245,17 @@ export const useGameStore = create<GameState>((set, get) => ({
         let committed = false;
 
         set((state) => {
-            const target = state.lands.find((land) => land.id === landId);
-            if (!target || !canIrrigateLand(target)) return state;
-
-            const nextWallet = subCurrency(state.wallet, IRRIGATION_COST_GOLD);
-            if (nextWallet.gold < 0 || nextWallet.silver < 0) return state;
+            const purchase = checkIrrigationPurchase(
+                landId, state.lands, state.unownedLands, state.wallet,
+            );
+            if (!purchase.allowed) return state;
 
             committed = true;
             return {
                 ...state,
-                wallet: nextWallet,
+                wallet: subCurrency(state.wallet, IRRIGATION_COST_GOLD),
                 lands: state.lands.map((land) =>
-                    land.id === landId ? irrigateLand(land) : land
+                    land.id === purchase.land.id ? irrigateLand(purchase.land) : land
                 ),
             };
         });
