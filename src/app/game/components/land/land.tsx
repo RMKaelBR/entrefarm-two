@@ -7,10 +7,11 @@ import {
 } from "@/game-data/land/land-data";
 import {
     canClearLand,
-    canIrrigateLand,
+    checkIrrigationPurchase,
     getConstructionCostMultiplier,
     getLandElevation,
     getLandMap,
+    type IrrigationPurchaseBlocker,
 } from "@/game-data/land/land-functions";
 import {
     calculateLoanPrincipal,
@@ -20,6 +21,15 @@ import { canAffordCurrency } from "@/game-data/money/calculate-money";
 import { useGameStore } from "@/state/game-state";
 import { ParcelCropPanel } from "../crops/parcel-crop";
 import { Button } from "../button";
+
+const irrigationBlockerMessage: Record<IrrigationPurchaseBlocker, string> = {
+    "not-owned": "You must own this parcel to irrigate it.",
+    "upland": "Irrigation is available on lowland parcels.",
+    "uncleared": "Clear this parcel before irrigating it.",
+    "already-irrigated": "This parcel is already irrigated.",
+    "no-water-access": "This parcel must share an edge with a river tile or irrigated lowland.",
+    "insufficient-funds": "Not enough gold to irrigate this parcel.",
+};
 
 export const LandComponent = () => {
     const lands = useGameStore((state) => state.lands);
@@ -61,9 +71,8 @@ export const LandComponent = () => {
             <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                 {lands.map((land) => {
                     const clearable = canClearLand(land);
-                    const irrigatable = canIrrigateLand(land);
+                    const irrigation = checkIrrigationPurchase(land.id, lands, unownedLands, wallet);
                     const clearAffordable = canAffordCurrency(wallet, CLEARING_COST_GOLD);
-                    const irrigationAffordable = canAffordCurrency(wallet, IRRIGATION_COST_GOLD);
                     const loan = findLoanForLand(loans, land.id);
                     const proceeds = calculateLoanPrincipal(land.currentValue);
                     const canRepay = loan
@@ -146,26 +155,23 @@ export const LandComponent = () => {
                                     )}
                                 </div>
                             )}
-                            {irrigatable && (
+                            {land.isIrrigated ? (
+                                <p className="text-sm text-emerald-700">
+                                    {irrigationBlockerMessage["already-irrigated"]}
+                                </p>
+                            ) : (
                                 <div className="space-y-1">
                                     <Button
-                                        disabled={!irrigationAffordable}
-                                        label={irrigationAffordable
-                                            ? `Irrigate for ${IRRIGATION_COST_GOLD.gold} Gold`
-                                            : `Need ${IRRIGATION_COST_GOLD.gold} Gold to Irrigate`}
+                                        disabled={!irrigation.allowed}
+                                        label={`Irrigate for ${IRRIGATION_COST_GOLD.gold} Gold`}
                                         onClick={() => irrigateOwnedLand(land.id)}
                                     />
-                                    {!irrigationAffordable && (
-                                        <p className="text-sm text-red-700">
-                                            Not enough gold to irrigate this parcel.
+                                    {!irrigation.allowed && (
+                                        <p className="text-sm text-slate-700">
+                                            {irrigationBlockerMessage[irrigation.reason]}
                                         </p>
                                     )}
                                 </div>
-                            )}
-                            {land.isIrrigated && (
-                                <p className="text-sm text-emerald-700">
-                                    Land development complete.
-                                </p>
                             )}
                             <ParcelCropPanel land={land} />
                         </article>

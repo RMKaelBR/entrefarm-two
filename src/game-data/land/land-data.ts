@@ -42,7 +42,7 @@ export const CLEARING_COST_GOLD = {
 } as const satisfies Currency;
 
 export const IRRIGATION_COST_GOLD = {
-    gold: 10,
+    gold: 20,
     silver: 0,
 } as const satisfies Currency;
 

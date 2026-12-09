@@ -127,7 +127,7 @@ describe("land development", () => {
             category: "plains",
             isCleared: true,
             isIrrigated: true,
-            currentValue: gold(50),
+            currentValue: gold(60),
         });
         expect(forested.currentValue).toEqual(gold(30));
         expect(cleared.id).toBe(forested.id);
@@ -202,6 +202,6 @@ describe("land rules", () => {
 
     it("defines both development costs as 10 Gold", () => {
         expect(CLEARING_COST_GOLD).toEqual(gold(10));
-        expect(IRRIGATION_COST_GOLD).toEqual(gold(10));
+        expect(IRRIGATION_COST_GOLD).toEqual(gold(20));
     });
 });
