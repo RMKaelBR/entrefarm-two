@@ -51,6 +51,32 @@ beforeEach(() => update({
   produceInventory: createProduceInventory(), children: [], loans: [], hasActiveGame: true,
 }));
 
+it("harvests Abaca on A1 with the starting wallet in a standard new game", () => {
+  state().startNewGame();
+  const foothills = state().lands.find((land) => land.coordinate === "A1")!;
+  expect(state().startCropPlanting("abaca", foothills.id)).toBe(true);
+  const id = abaca().id;
+
+  for (const task of ["siteClearing", "seedlingHauling", "planting"] as const) {
+    expect(state().fundCropDevelopment(id, task)).toBe(true);
+    if (task !== "planting") state().advanceWorldTime();
+  }
+
+  for (let elapsed = 0; elapsed < 36; elapsed += 1) {
+    const life = abaca().lifecycle;
+    if (life.phase === "adult" && life.harvest?.stage === "ready") break;
+    for (const child of state().children) {
+      if (child.tuitionDecision === "pending") state().optOutChildEducation(child.id);
+    }
+    state().advanceWorldTime();
+  }
+
+  expect(adult().harvest?.stage).toBe("ready");
+  for (const task of tasks) expect(state().fundCropProduction(id, task)).toBe(true);
+  expect(state().produceInventory.abaca).toEqual(makeYield(0, 5));
+  expect(state().wallet).toEqual(gold(3));
+});
+
 it("charges for seedlings and separate preparation across months on owned Foothills", () => {
   const lands = state().lands;
   reject(() => state().startCropPlanting("abaca", lands[1].id));

@@ -10,9 +10,9 @@ import { useGameStore } from "./game-state";
 
 const setRiceIrrigationBoard = (gold: number) => {
   const board = createStartingLandMap();
-  const a3 = board.lands.find((land) => land.coordinate === "A3")!;
+  const plains = board.lands.find((land) => land.coordinate === "A2")!;
   useGameStore.setState({ ...board, wallet: { gold, silver: 0 } });
-  return a3;
+  return plains;
 };
 
 const prepareDevelopedCrop = (landId = useGameStore.getState().lands[0].id) => {
