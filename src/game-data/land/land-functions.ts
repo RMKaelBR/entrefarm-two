@@ -3,7 +3,7 @@ import { addCurrency, canAffordCurrency } from "../money/calculate-money";
 import type { Currency } from "../types";
 import type { BoardLand, Elevation, Land, LandCoordinate, LandOrigin, PlainsLand } from "./land-types";
 
-const STARTING_LAND_COORDINATES = new Set<LandCoordinate>(["A2", "A3", "A4"]);
+const STARTING_LAND_COORDINATES = new Set<LandCoordinate>(["A1", "A2", "A3"]);
 
 export function createLand(origin: LandOrigin): Land {
     const id = crypto.randomUUID();

@@ -4,9 +4,9 @@ import type { Elevation, Land, LandCategory, LandOrigin, LandRow } from "./land-
 
 const LAND_ROW_ORIGINS = {
     1: "foothills",
-    2: "forestedPlains",
-    3: "plains",
-    4: "riverlands",
+    2: "plains",
+    3: "riverlands",
+    4: "forestedPlains",
     5: "plains",
 } as const satisfies Record<LandRow, LandOrigin>;
 

@@ -59,7 +59,7 @@ describe("starting land map", () => {
         const coordinates = [1, 2, 3, 4, 5].flatMap((row) =>
             Array.from("ABCDEF", (column) => `${column}${row}`),
         );
-        const rowOrigins = ["foothills", "forestedPlains", "plains", "riverlands", "plains"];
+        const rowOrigins = ["foothills", "plains", "riverlands", "forestedPlains", "plains"];
 
         expect(parcels).toHaveLength(30);
         expect(new Set(parcels.map((land) => land.coordinate))).toEqual(new Set(coordinates));

@@ -2,7 +2,7 @@ import { createProduceInventory } from "@/game-data/crop/produce-functions";
 import { makeYield } from "@/game-data/yield/calculate-yield";
 import { beforeEach, describe, expect, it } from "vitest";
 import { LAND_PRESETS } from "@/game-data/land/land-data";
-import { checkIrrigationPurchase, createLand, getLandMap, getSharedEdgeNeighbors } from "@/game-data/land/land-functions";
+import { checkIrrigationPurchase, createLand, getLandMap } from "@/game-data/land/land-functions";
 import { LAND_ORIGINS } from "@/game-data/land/land-types";
 import type { Child } from "@/game-data/types";
 import { useGameStore } from "./game-state";
@@ -68,9 +68,9 @@ describe("game lifecycle", () => {
       hasActiveGame: true,
     });
     expect(state.lands).toMatchObject([
-      { coordinate: "A2", origin: "forestedPlains", isCleared: false, isIrrigated: false },
-      { coordinate: "A3", origin: "plains", isCleared: true, isIrrigated: false },
-      { coordinate: "A4", origin: "riverlands", isCleared: true, isIrrigated: true },
+      { coordinate: "A1", origin: "foothills", isCleared: true, isIrrigated: false },
+      { coordinate: "A2", origin: "plains", isCleared: true, isIrrigated: false },
+      { coordinate: "A3", origin: "riverlands", isCleared: true, isIrrigated: true },
     ]);
     expect(state.unownedLands).toHaveLength(27);
     const board = [...state.lands, ...state.unownedLands];
@@ -244,12 +244,12 @@ describe("owned land store actions", () => {
     const beforeReset = useGameStore.getState();
     const beforeMap = getLandMap(beforeReset.lands, beforeReset.unownedLands);
     const beforeIds = new Set(beforeMap.map(({ land }) => land.id));
-    const forested = beforeReset.lands.find((land) => land.coordinate === "A2")!;
-    expect(beforeReset.clearOwnedLand(forested.id)).toBe(true);
+    const plains = beforeReset.lands.find((land) => land.coordinate === "A2")!;
+    expect(beforeReset.irrigateOwnedLand(plains.id)).toBe(true);
     const developed = useGameStore.getState();
-    const a2 = getSharedEdgeNeighbors("A3", developed.lands, developed.unownedLands)
+    const a2 = getLandMap(developed.lands, developed.unownedLands)
       .find(({ coordinate }) => coordinate === "A2");
-    expect(a2?.land).toMatchObject({ id: forested.id, coordinate: "A2", isCleared: true });
+    expect(a2?.land).toMatchObject({ id: plains.id, coordinate: "A2", isIrrigated: true });
 
     useGameStore.setState({ produceInventory: beforeInventory });
 
@@ -264,7 +264,8 @@ describe("owned land store actions", () => {
     }
     expect(resetState.wallet).toEqual({ gold: 20, silver: 0 });
     expect(resetState.hasActiveGame).toBe(true);
-    expect(resetState.lands.map((land) => land.coordinate)).toEqual(["A2", "A3", "A4"]);
+    expect(resetState.lands.map((land) => land.coordinate)).toEqual(["A1", "A2", "A3"]);
+    expect(resetState.lands.find((land) => land.coordinate === "A2")?.isIrrigated).toBe(false);
     expect(new Set(resetState.lands.map((land) => land.id)).size).toBe(3);
     expect(resetState.unownedLands).toHaveLength(27);
     const resetMap = getLandMap(resetState.lands, resetState.unownedLands);
@@ -288,34 +289,38 @@ describe("owned land store actions", () => {
     });
   });
 
-  it("irrigates cleared A2 after A3 gains irrigation from A4", () => {
+  it("irrigates A5 after cleared A4 gains irrigation from A3", () => {
     const state = () => useGameStore.getState();
     state().startNewGame();
-    useGameStore.setState({ wallet: { gold: 50, silver: 0 } });
-    const a2 = state().lands.find((land) => land.coordinate === "A2")!;
     const a3 = state().lands.find((land) => land.coordinate === "A3")!;
-    const a4 = state().lands.find((land) => land.coordinate === "A4")!;
+    const a4 = state().unownedLands.find((land) => land.coordinate === "A4")!;
+    const a5 = state().unownedLands.find((land) => land.coordinate === "A5")!;
+    useGameStore.setState({
+      lands: [...state().lands, a4, a5],
+      unownedLands: state().unownedLands.filter((land) => land !== a4 && land !== a5),
+      wallet: { gold: 50, silver: 0 },
+    });
 
-    expect(state().clearOwnedLand(a2.id)).toBe(true);
+    expect(state().clearOwnedLand(a4.id)).toBe(true);
     const cleared = state();
-    expect(cleared.irrigateOwnedLand(a2.id)).toBe(false);
+    expect(cleared.irrigateOwnedLand(a5.id)).toBe(false);
     expect(state()).toBe(cleared);
 
-    expect(state().irrigateOwnedLand(a3.id)).toBe(true);
+    expect(state().irrigateOwnedLand(a4.id)).toBe(true);
     expect(state().wallet).toEqual({ gold: 20, silver: 0 });
-    const irrigatedA3 = state().lands.find((land) => land.id === a3.id);
-    expect(irrigatedA3).toMatchObject({ coordinate: "A3", isIrrigated: true });
+    const irrigatedA4 = state().lands.find((land) => land.id === a4.id);
+    expect(irrigatedA4).toMatchObject({ coordinate: "A4", isIrrigated: true });
 
-    expect(state().irrigateOwnedLand(a2.id)).toBe(true);
+    expect(state().irrigateOwnedLand(a5.id)).toBe(true);
     expect(state().wallet).toEqual({ gold: 0, silver: 0 });
-    expect(state().lands.find((land) => land.id === a2.id)).toMatchObject({
-      coordinate: "A2",
+    expect(state().lands.find((land) => land.id === a5.id)).toMatchObject({
+      coordinate: "A5",
       isCleared: true,
       isIrrigated: true,
       currentValue: { gold: 60, silver: 0 },
     });
-    expect(state().lands.find((land) => land.id === a3.id)).toBe(irrigatedA3);
-    expect(state().lands.find((land) => land.id === a4.id)).toBe(a4);
+    expect(state().lands.find((land) => land.id === a4.id)).toBe(irrigatedA4);
+    expect(state().lands.find((land) => land.id === a3.id)).toBe(a3);
     expect(state().unownedLands).toBe(cleared.unownedLands);
   });
 
@@ -323,19 +328,21 @@ describe("owned land store actions", () => {
     const state = () => useGameStore.getState();
     state().startNewGame();
     const a2 = state().lands.find((land) => land.coordinate === "A2")!;
-    const a5 = state().unownedLands.find((land) => land.coordinate === "A5")!;
-    const b3 = state().unownedLands.find((land) => land.coordinate === "B3")!;
+    const b2 = state().unownedLands.find((land) => land.coordinate === "B2")!;
     useGameStore.setState({
-      lands: [...state().lands, a5, b3],
-      unownedLands: state().unownedLands.filter((land) => land !== a5 && land !== b3),
-      wallet: { gold: 70, silver: 0 },
+      lands: [...state().lands, b2],
+      unownedLands: state().unownedLands.filter((land) => land !== b2),
+      wallet: { gold: 60, silver: 0 },
     });
 
-    expect(state().irrigateOwnedLand(a5.id)).toBe(true);
-    expect(state().irrigateOwnedLand(b3.id)).toBe(true);
-    expect(state().clearOwnedLand(a2.id)).toBe(true);
+    expect(state().irrigateOwnedLand(a2.id)).toBe(true);
+    expect(state().irrigateOwnedLand(b2.id)).toBe(true);
+
+    const target = { ...createLand("plains"), coordinate: "A4" } as const;
+    const diagonalRiver = { ...createLand("riverlands"), coordinate: "B3" } as const;
+    useGameStore.setState({ lands: [target], unownedLands: [diagonalRiver] });
     const before = state();
-    expect(before.irrigateOwnedLand(a2.id)).toBe(false);
+    expect(before.irrigateOwnedLand(target.id)).toBe(false);
     expect(state()).toBe(before);
   });
 
@@ -343,11 +350,11 @@ describe("owned land store actions", () => {
     useGameStore.getState().startNewGame();
     const before = useGameStore.getState();
     const b2 = before.unownedLands.find((land) => land.coordinate === "B2")!;
-    const b3 = before.unownedLands.find((land) => land.coordinate === "B3")!;
+    const b4 = before.unownedLands.find((land) => land.coordinate === "B4")!;
 
-    expect(before.clearOwnedLand(b2.id)).toBe(false);
-    expect(before.irrigateOwnedLand(b3.id)).toBe(false);
-    expect(before.takeLandLoan(b3.id)).toBe(false);
+    expect(before.clearOwnedLand(b4.id)).toBe(false);
+    expect(before.irrigateOwnedLand(b2.id)).toBe(false);
+    expect(before.takeLandLoan(b2.id)).toBe(false);
     expect(useGameStore.getState()).toBe(before);
   });
 
@@ -384,19 +391,19 @@ describe("owned land store actions", () => {
   it("charges exactly 20 gold once for irrigation beside a river", () => {
     const state = () => useGameStore.getState();
     state().startNewGame();
-    const a3 = state().lands.find((land) => land.coordinate === "A3")!;
+    const a2 = state().lands.find((land) => land.coordinate === "A2")!;
     useGameStore.setState({ wallet: { gold: 19, silver: 9 } });
     const short = state();
-    expect(short.irrigateOwnedLand(a3.id)).toBe(false);
+    expect(short.irrigateOwnedLand(a2.id)).toBe(false);
     expect(state()).toBe(short);
 
     useGameStore.setState({ wallet: { gold: 20, silver: 0 } });
-    expect(state().irrigateOwnedLand(a3.id)).toBe(true);
+    expect(state().irrigateOwnedLand(a2.id)).toBe(true);
     expect(state().wallet).toEqual({ gold: 0, silver: 0 });
 
     useGameStore.setState({ wallet: { gold: 20, silver: 0 } });
     const funded = state();
-    expect(funded.irrigateOwnedLand(a3.id)).toBe(false);
+    expect(funded.irrigateOwnedLand(a2.id)).toBe(false);
     expect(state()).toBe(funded);
   });
 
