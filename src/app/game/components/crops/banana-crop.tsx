@@ -12,7 +12,7 @@ import { Button } from "../button";
 
 const tasks = ["siteClearing", "seedlingHauling", "planting"] as const;
 const labels = { siteClearing: "Site clearing", seedlingHauling: "Seedling hauling", planting: "Planting" };
-const percent = (chance: number) => `${Number((chance * 100).toFixed(2))}%`;
+const percent = (chance: number) => `${Number((Math.min(1, chance) * 100).toFixed(2))}%`;
 
 export function BananaCropComponent({ crop }: { crop: BananaCrop }) {
   const wallet = useGameStore(s => s.wallet);
@@ -41,7 +41,7 @@ export function BananaCropComponent({ crop }: { crop: BananaCrop }) {
     </> : life.phase === "young" ? <>
       <p>Young · Crop month {life.cropMonth} · Period month {youngPeriodMonth(life.cropMonth)} / 6</p>
       <p>Development growth: {developmentProgress(life, card.developmentTokens)} / 4 ({life.regularTokens} regular + {life.bonusTokens} bonus)</p>
-      <p>Care: {life.payments.length} / 11 slots · Points: {maintenanceWeightTotal(life.payments) / 100} · Bonus chance: {percent(youngBonusChance(life, 11))}</p>
+      <p>Care: {life.payments.length} / {card.developmentMaintenanceSlots} slots · Points: {maintenanceWeightTotal(life.payments) / 100} · Bonus chance: {percent(youngBonusChance(life, card.developmentMaintenanceSlots))}</p>
       <p>Each 1 Gold payment now adds {youngPaymentWeight(life.cropMonth) / 100} {youngPaymentWeight(life.cropMonth) === 100 ? "point" : "points"}. Earlier payments keep their value; the bonus resolves after period month 6.</p>
       {fundCare}
     </> : <>
