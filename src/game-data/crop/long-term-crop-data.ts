@@ -110,11 +110,11 @@ export const BANANA_CARD = defineLongTermCrop({
   seedlingCost: gold(6),
   developmentCosts: { siteClearing: gold(1), seedlingHauling: gold(2), planting: gold(1) } satisfies Record<BananaDevelopmentTask, Currency>,
   developmentTokens: 4,
-  developmentMaintenanceSlots: 11,
+  developmentMaintenanceSlots: 6,
   productionTokens: 1,
   productionMaintenanceSlots: 2,
-  productionCosts: { harvesting: gold(2), hauling: gold(2) } satisfies Record<BananaProductionTask, Currency>,
-  readyYield: { high: makeYield(7, 0), low: makeYield(4, 0) },
+  productionCosts: { harvesting: gold(3), hauling: gold(3) } satisfies Record<BananaProductionTask, Currency>,
+  readyYield: { high: makeYield(6, 0), low: makeYield(4, 0) },
 });
 
 export const ABACA_CARD = defineLongTermCrop({

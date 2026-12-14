@@ -55,7 +55,7 @@ describe("banana lifecycle", () => {
     const harvested = prepareBananaProduction(readyCrop, "harvesting");
     assert(harvested?.crop.lifecycle.phase === "adult");
     expect(prepareBananaProduction(harvested.crop, "harvesting")).toBeNull();
-    expect(prepareBananaProduction(harvested.crop, "hauling")!.collectedProduce?.quantity).toEqual(makeYield(7));
+    expect(prepareBananaProduction(harvested.crop, "hauling")!.collectedProduce?.quantity).toEqual(makeYield(6));
     expect(tickBananaAdult(ready, random)).toEqual(newBananaAdultCycle());
     expect(tickBananaAdult(harvested.crop.lifecycle, random)).toEqual(newBananaAdultCycle());
     expect(random).toHaveBeenCalledTimes(1);

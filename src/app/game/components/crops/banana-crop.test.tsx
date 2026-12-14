@@ -20,7 +20,14 @@ it("shows banana preparation costs and separate site clearing", () => {
 
 it("shows young care slots and period weight", () => {
   const html = render(newLongTermYoung());
-  for (const phrase of ["Young", "Crop month 1", "0 / 11", "Bonus chance: 0%", "adds 1 point", "Fund All for F&amp;M (11 Gold)"]) expect(html).toContain(phrase);
+  for (const phrase of ["Young", "Crop month 1", "0 / 6", "Bonus chance: 0%", "adds 1 point", "Fund All for F&amp;M (6 Gold)"]) expect(html).toContain(phrase);
+});
+
+it("caps the displayed bonus chance for banana crops funded above the new limit", () => {
+  const payments = Array.from({ length: 11 }, () => ({ month: 1, weightHundredths: 100 as const }));
+  const html = render({ ...newLongTermYoung(), payments });
+  expect(html).toContain("Care: 11 / 6 slots");
+  expect(html).toContain("Bonus chance: 100%");
 });
 
 it("shows adult weights, stored yield, costs, and the one-month deadline", () => {
@@ -32,5 +39,5 @@ it("shows adult weights, stored yield, costs, and the one-month deadline", () =>
   } satisfies BananaAdult;
   const ready = tickBananaAdult(adult, () => 0);
   const html = render(ready);
-  for (const phrase of ["Month 3 / 3", "Stored result: high", "7 bananas", "Harvest bananas (2 Gold)", "must happen before hauling", "next successful monthly advance"]) expect(html).toContain(phrase);
+  for (const phrase of ["Month 3 / 3", "Stored result: high", "6 bananas", "Harvest bananas (3 Gold)", "must happen before hauling", "next successful monthly advance"]) expect(html).toContain(phrase);
 });
