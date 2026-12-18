@@ -1,4 +1,4 @@
-import { createProduceInventory } from "@/game-data/crop/produce-functions";
+import { createProduceInventory, totalProduce } from "@/game-data/crop/produce-functions";
 import { addYield, makeYield, tenthsToYield } from "@/game-data/yield/calculate-yield";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCrop } from "@/game-data/crop/crop-functions";
@@ -108,7 +108,7 @@ describe("rubber store integration", () => {
       expect(state().fundCropProduction(id, "hauling")).toBe(true);
       state().advanceWorldTime();
     }
-    expect(state().produceInventory.rubber).toEqual(makeYield(9));
+    expect(totalProduce(state().produceInventory.rubber)).toEqual(makeYield(9));
     expect(state().wallet).toEqual({ gold: 986, silver: 9 });
     expect(state().cropPlantingHistory).toHaveLength(1);
     expect(tree().lifecycle).toMatchObject({ cycleMonth: 1, previousCyclePenalty: false });
@@ -124,7 +124,7 @@ describe("rubber store integration", () => {
     if (delay) state().advanceWorldTime();
     expect(state().fundCropProduction(id, "hauling")).toBe(true);
     expect(state().wallet.gold).toBe(before.wallet.gold - 2);
-    expect(state().produceInventory.rubber).toEqual(makeYield(3 - delay));
+    expect(totalProduce(state().produceInventory.rubber)).toEqual(makeYield(3 - delay));
     rejected(() => state().fundCropProduction(id, "hauling"));
     rejected(() => state().fundCropProduction(id, "tapping"));
     const inventory = state().produceInventory;
@@ -170,7 +170,7 @@ describe("rubber store integration", () => {
     expect(tree().lifecycle).toMatchObject({ cycleMonth: 3, batch: null });
     expect(state().fundCropProduction(id, "tapping")).toBe(true);
     expect(state().fundCropProduction(id, "hauling")).toBe(true);
-    expect(state().produceInventory.rubber).toEqual(makeYield(2));
+    expect(totalProduce(state().produceInventory.rubber)).toEqual(makeYield(2));
     state().advanceWorldTime();
     expect(tree().lifecycle).toMatchObject({ previousCyclePenalty: false });
   });
@@ -232,7 +232,7 @@ it("commits hauling payment and collection together", () => {
   useGameStore.setState({ wallet: { gold: 1, silver: 9 } });
   expect(state().fundCropProduction(id, "hauling")).toBe(true);
   expect(state().wallet).toEqual({ gold: 0, silver: 9 });
-  expect(state().produceInventory.rubber).toEqual(addYield(inventory.rubber, makeYield(3)));
+  expect(totalProduce(state().produceInventory.rubber)).toEqual(addYield(totalProduce(inventory.rubber), makeYield(3)));
   expect(tree().lifecycle).toMatchObject({ batch: null });
 
   useGameStore.setState({ wallet: { gold: 5, silver: 9 } });
@@ -244,13 +244,13 @@ it("accumulates fractional rubber only after affordable hauling", () => {
   inject({ ...ready(), tappedOnTime: true,
     batch: { quantity: makeYield(0, 7), advancesSinceTapping: 0 },
   }, id);
-  const held = { ...createProduceInventory(), rubber: makeYield(2, 3), corn: makeYield(1, 2) };
+  const held = { ...createProduceInventory(), rubber: [{ year: 1, month: 1, quantity: makeYield(2, 3) }], corn: [{ year: 1, month: 1, quantity: makeYield(1, 2) }] };
   const snapshot = structuredClone(held);
   useGameStore.setState({ produceInventory: held, wallet: { gold: 0, silver: 99 } });
   rejected(() => state().fundCropProduction(id, "hauling"));
   useGameStore.setState({ wallet: { gold: 1, silver: 0 } });
   expect(state().fundCropProduction(id, "hauling")).toBe(true);
-  expect(state().produceInventory).toEqual({ ...held, rubber: makeYield(3) });
+  expect(state().produceInventory).toEqual({ ...held, rubber: [{ year: 1, month: 1, quantity: makeYield(3) }] });
   expect(held).toEqual(snapshot);
   expect(state().wallet).toEqual({ gold: 0, silver: 0 });
   expect(tree().lifecycle).toMatchObject({ batch: null });
@@ -263,7 +263,7 @@ it("rejects overflowing hauling without changing payment, batch, or inventory", 
     batch: { quantity: makeYield(0, 7), advancesSinceTapping: 0 },
   }, id);
   useGameStore.setState({ wallet: { gold: 1, silver: 0 }, produceInventory: {
-    ...createProduceInventory(), rubber: tenthsToYield(Number.MAX_SAFE_INTEGER),
+    ...createProduceInventory(), rubber: [{ year: 1, month: 1, quantity: tenthsToYield(Number.MAX_SAFE_INTEGER) }],
   } });
   const before = state();
   expect(() => state().fundCropProduction(id, "hauling")).toThrow(RangeError);

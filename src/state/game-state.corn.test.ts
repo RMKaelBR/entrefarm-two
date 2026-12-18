@@ -1,4 +1,4 @@
-import { createProduceInventory } from "@/game-data/crop/produce-functions";
+import { createProduceInventory, totalProduce } from "@/game-data/crop/produce-functions";
 import { makeYield } from "@/game-data/yield/calculate-yield";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createCrop, getCashCropStage } from "@/game-data/crop/crop-functions";
@@ -140,7 +140,7 @@ describe("corn placement and payments", () => {
 describe("corn harvest and independent time", () => {
   it.each([0, 1, 2, 3, 4])("settles maintenance=%i once, retaining produce and requiring replant purchase", (maintenance) => {
     const rice = createCrop("rice", state().lands[0].id, 1, 1);
-    const held = { ...createProduceInventory(), rice: makeYield(1), corn: makeYield(1) };
+    const held = { ...createProduceInventory(), rice: [{ year: 1, month: 1, quantity: makeYield(1) }], corn: [{ year: 1, month: 1, quantity: makeYield(1) }] };
     const snapshot = structuredClone(held);
     useGameStore.setState({ crops: [rice], produceInventory: held });
     const id = start();
@@ -158,7 +158,7 @@ describe("corn harvest and independent time", () => {
     expect(state().wallet.gold).toBe(8 - maintenance);
     expect(state().bank).toEqual({ gold: 7, silver: 0 });
     expect(state().crops).toEqual([rice]);
-    expect(state().produceInventory).toEqual({ ...held, corn: makeYield(1 + (maintenance === 4 ? 6 : 4)) });
+    expect(state().produceInventory).toEqual({ ...held, corn: [...held.corn, { year: 2, month: 5, quantity: makeYield(maintenance === 4 ? 6 : 4) }] });
     expect(held).toEqual(snapshot);
     rejected(() => state().collectCropProduce(id));
     start();
@@ -240,7 +240,7 @@ describe("corn harvest and independent time", () => {
   });
 
   it.each(["startNewGame", "resetAll"] as const)("%s clears mixed crops without planting or charging", (action) => {
-    useGameStore.setState({ crops: [createCrop("corn", "p", 1, 1), createCrop("rice", "r", 1, 1)], produceInventory: { ...createProduceInventory(), corn: makeYield(1), rice: makeYield(1) }, cropPlantingHistory: [{ cropId: "c", kind: "corn", landId: "p", year: 1 }] });
+    useGameStore.setState({ crops: [createCrop("corn", "p", 1, 1), createCrop("rice", "r", 1, 1)], produceInventory: { ...createProduceInventory(), corn: [{ year: 1, month: 1, quantity: makeYield(1) }], rice: [{ year: 1, month: 1, quantity: makeYield(1) }] }, cropPlantingHistory: [{ cropId: "c", kind: "corn", landId: "p", year: 1 }] });
     state()[action]();
     expect(state()).toMatchObject({ crops: [], produceInventory: createProduceInventory(), cropPlantingHistory: [], wallet: { gold: 20, silver: 0 } });
   });
@@ -292,7 +292,7 @@ describe("shared transaction boundaries", () => {
     expect(state().wallet).toBe(before.wallet);
     expect(state().bank).toBe(before.bank);
     expect(state().cropPlantingHistory).toBe(before.cropPlantingHistory);
-    expect(state().produceInventory[kind]).toEqual(makeYield(kind === "rice" ? 5 : 6));
+    expect(totalProduce(state().produceInventory[kind])).toEqual(makeYield(kind === "rice" ? 5 : 6));
     rejected(() => state().collectCropProduce(id));
   });
 });

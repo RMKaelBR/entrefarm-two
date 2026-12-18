@@ -88,7 +88,7 @@ it("rejects unaffordable and invalid actions and funds all remaining young/adult
 
 it.each([0, 1])("collects only on hauling after %s months, preserves fractions and keeps held coffee", delay => {
   const id = start(); inject(ready());
-  useGameStore.setState({ month: 11, quarter: 4, produceInventory: { ...createProduceInventory(), coffee: makeYield(0, 7) } });
+  useGameStore.setState({ month: 11, quarter: 4, produceInventory: { ...createProduceInventory(), coffee: [{ year: 1, month: 11, quantity: makeYield(0, 7) }] } });
   const before = state();
   rejected(() => state().collectCropProduce(id));
   rejected(() => state().fundCropProduction(id, "hauling"));
@@ -108,7 +108,10 @@ it.each([0, 1])("collects only on hauling after %s months, preserves fractions a
   useGameStore.setState({ wallet: { gold: before.wallet.gold - 8, silver: 9 } });
   expect(state().fundCropProduction(id, "hauling")).toBe(true);
   expect(state().wallet).toEqual({ gold: before.wallet.gold - 10, silver: 9 });
-  expect(state().produceInventory.coffee).toEqual(makeYield(1, 2));
+  expect(state().produceInventory.coffee).toEqual(delay ? [
+    { year: 1, month: 11, quantity: makeYield(0, 7) },
+    { year: 1, month: 12, quantity: makeYield(0, 5) },
+  ] : [{ year: 1, month: 11, quantity: makeYield(1, 2) }]);
   expect(state().bank).toBe(before.bank);
   expect(state().cropPlantingHistory).toBe(before.cropPlantingHistory);
   rejected(() => state().fundCropProduction(id, "hauling"));

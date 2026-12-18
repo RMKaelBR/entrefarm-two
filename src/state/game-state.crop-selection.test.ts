@@ -91,7 +91,7 @@ describe.each(["rice", "corn"] as const)("%s parcel selection", (kind) => {
     expect(cropById(b)).toBe(other);
     expect(state().collectCropProduce(a)).toBe(true);
     expect(state().crops).toEqual([other]);
-    expect(state().produceInventory).toEqual({ ...createProduceInventory(), [kind]: makeYield(kind === "rice" ? 2 : 4) });
+    expect(state().produceInventory).toEqual({ ...createProduceInventory(), [kind]: [{ year: state().year, month: state().month, quantity: makeYield(kind === "rice" ? 2 : 4) }] });
     expect(cropById(b)).toBe(other);
   });
 
@@ -106,7 +106,7 @@ describe.each(["rice", "corn"] as const)("%s parcel selection", (kind) => {
     expect(state().collectCropProduce(id)).toBe(true);
     expect(state().crops).toEqual([]);
     const inventory = state().produceInventory;
-    expect(inventory).toEqual({ ...createProduceInventory(), [kind]: makeYield(kind === "rice" ? 2 : 4) });
+    expect(inventory).toEqual({ ...createProduceInventory(), [kind]: [{ year: state().year, month: state().month, quantity: makeYield(kind === "rice" ? 2 : 4) }] });
     const nextKind = kind === "rice" ? "corn" : "rice";
     const gold = state().wallet.gold;
     const nextId = startOn(nextKind, land.id);

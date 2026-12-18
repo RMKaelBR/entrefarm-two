@@ -39,7 +39,8 @@ export type CropPlantingRecord = {
   year: number;
 };
 
-export type ProduceInventory = Record<CropKind, Yield>;
+export type HeldProduce = CropCalendar & { quantity: Yield };
+export type ProduceInventory = Record<CropKind, HeldProduce[]>;
 
 // Shared funding API covers cash-crop and long-term development.
 export type CropDevelopmentTask = CashCropDevelopmentTask | CoconutDevelopmentTask | FruitDevelopmentTask | RubberDevelopmentTask | CoffeeDevelopmentTask | CacaoDevelopmentTask | BananaDevelopmentTask;
