@@ -3,6 +3,7 @@ import type {
   CropPlantingRecord, ProduceInventory,
 } from "./crop/crop-types";
 import type { BoardLand, Land } from "./land/land-types";
+import type { Rates, Selection } from "./market/farmgate";
 import type { Loan } from "./loan/loan-types";
 
 export type GameState = {
@@ -49,6 +50,7 @@ export type GameState = {
     fundCropMaintenance: (cropId: Crop["id"]) => boolean;
     fundCropProduction: (cropId: Crop["id"], task: CropProductionTask) => boolean;
     collectCropProduce: (cropId: Crop["id"]) => boolean;
+    sellHeldProduce: (draft: Selection, reviewed: Rates) => boolean;
     resetAll: () => void;
 };
 

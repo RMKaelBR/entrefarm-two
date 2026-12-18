@@ -1,4 +1,4 @@
-import { addProduceToInventory, createProduceInventory } from "@/game-data/crop/produce-functions";
+import { addProduceToInventory, createProduceInventory, removeProduceFromInventory } from "@/game-data/crop/produce-functions";
 import { prepareCacaoFullMaintenance } from "@/game-data/crop/cacao-functions";
 import { prepareBananaFullMaintenance } from "@/game-data/crop/banana-functions";
 import { prepareAbacaMaintenance } from "@/game-data/crop/abaca-functions";
@@ -25,7 +25,9 @@ import {
     hasWholeGold, isCropKind, isCashCropMature, isCropProductionPaid,
     prepareCropDevelopment, prepareCropMaintenance, prepareCropProduction,
 } from '@/game-data/crop/crop-functions';
-import { addCurrency, canAffordCurrency, subCurrency } from '@/game-data/money/calculate-money';
+import { quoteSale } from '@/game-data/market/farmgate';
+import { tenthsToYield } from '@/game-data/yield/calculate-yield';
+import { addCurrency, canAffordCurrency, currencyToSilver, subCurrency } from '@/game-data/money/calculate-money';
 import { advanceWorldTime } from '@/game-data/time/advance-time';
 import { Child, GameState, QUARTERLY_TUITION_COST } from '@/game-data/types';
 import {
@@ -503,6 +505,25 @@ export const useGameStore = create<GameState>((set, get) => ({
                 crops: state.crops.filter((item) => item.id !== cropId),
                 produceInventory,
             };
+        });
+        return committed;
+    },
+
+    sellHeldProduce: (draft, reviewed) => {
+        let committed = false;
+        set(state => {
+            const quote = quoteSale(state.produceInventory, state.year, state.quarter, draft);
+            if (!quote || quote.lines.some(row => reviewed[row.kind] !== row.rate)) return state;
+            let inventory = state.produceInventory;
+            for (const { kind, count } of quote.lines) {
+                const next = removeProduceFromInventory(inventory, kind, tenthsToYield(count));
+                if (!next.ok) return state;
+                inventory = next.inventory;
+            }
+            const wallet = addCurrency(state.wallet, quote.payout);
+            if (!Number.isSafeInteger(currencyToSilver(wallet))) return state;
+            committed = true;
+            return { produceInventory: inventory, wallet };
         });
         return committed;
     },
