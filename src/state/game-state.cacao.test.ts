@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createCrop } from "@/game-data/crop/crop-functions";
 import { newCacaoAdult, tickCacaoAdult } from "@/game-data/crop/cacao-functions";
 import { newLongTermYoung } from "@/game-data/crop/long-term-crop-functions";
-import { createProduceInventory } from "@/game-data/crop/produce-functions";
+import { createProduceInventory, totalProduce } from "@/game-data/crop/produce-functions";
 import { makeYield } from "@/game-data/yield/calculate-yield";
 import { createLand } from "@/game-data/land/land-functions";
 import { LAND_ORIGINS } from "@/game-data/land/land-types";
@@ -90,7 +90,7 @@ it.each([0, 1])("credits inventory exactly once on hauling after %s months and p
   const id = start(); inject(ready());
   if (delay) state().advanceWorldTime();
   const before = state();
-  useGameStore.setState({ produceInventory: { ...createProduceInventory(), cacao: makeYield(0, delay ? 9 : 8) } });
+  useGameStore.setState({ produceInventory: { ...createProduceInventory(), cacao: [{ year: state().year, month: state().month, quantity: makeYield(0, delay ? 9 : 8) }] } });
   const inventory = state().produceInventory;
   rejected(() => state().collectCropProduce(id));
   rejected(() => state().fundCropProduction(id, "hauling"));
@@ -103,7 +103,7 @@ it.each([0, 1])("credits inventory exactly once on hauling after %s months and p
     rejected(() => state().fundCropProduction(id, task));
     if (task !== "hauling") expect(state().produceInventory).toBe(inventory);
   }
-  expect(state().produceInventory.cacao).toEqual(makeYield(1));
+  expect(totalProduce(state().produceInventory.cacao)).toEqual(makeYield(1));
   expect(state().cropPlantingHistory).toBe(before.cropPlantingHistory);
   expect(state().bank).toBe(before.bank);
   rejected(() => state().collectCropProduce(id));

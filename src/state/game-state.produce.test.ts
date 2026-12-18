@@ -8,7 +8,7 @@ import type { Crop } from "@/game-data/crop/crop-types";
 import { useGameStore } from "./game-state";
 
 const state = () => useGameStore.getState();
-beforeEach(() => useGameStore.setState({ crops: [], produceInventory: createProduceInventory(), hasActiveGame: true }));
+beforeEach(() => useGameStore.setState({ year: 1, month: 1, crops: [], produceInventory: createProduceInventory(), hasActiveGame: true }));
 afterEach(() => vi.restoreAllMocks());
 function ready(kind: "rice" | "corn" | "coconut" | "fruit"): Crop {
   if (kind === "coconut") return { ...cash.createCrop(kind, "land", 1, 1), lifecycle: {
@@ -35,24 +35,24 @@ it("accumulates two successive rice harvests of 2.3 and 0.7", () => {
     useGameStore.setState({ crops: [crop] });
     expect(state().collectCropProduce(crop.id)).toBe(true);
     expect(state().crops).toEqual([]);
-    expect(state().produceInventory.rice).toEqual(i === 0 ? makeYield(2, 3) : makeYield(3));
+    expect(state().produceInventory.rice).toEqual([{ year: 1, month: 1, quantity: i === 0 ? makeYield(2, 3) : makeYield(3) }]);
     const before = state();
     expect(state().collectCropProduce(crop.id)).toBe(false);
     expect(state()).toBe(before);
   }
-  expect(state().produceInventory.rice).toEqual(makeYield(3));
+  expect(state().produceInventory.rice).toEqual([{ year: 1, month: 1, quantity: makeYield(3) }]);
 });
 it.each(["rice", "corn", "coconut", "fruit"] as const)("accumulates mixed inventory when collecting %s and preserves lifecycle history", kind => {
   const quantity = makeYield(0, 7);
   if (kind === "coconut") vi.spyOn(coconut, "coconutYield").mockReturnValue(quantity);
   else if (kind === "fruit") vi.spyOn(fruit, "fruitYield").mockReturnValue(quantity);
   else vi.spyOn(cash, "getCropYield").mockReturnValue(quantity);
-  const held = { ...createProduceInventory(), [kind]: makeYield(2, 3), rubber: makeYield(1, 1) };
+  const held = { ...createProduceInventory(), [kind]: [{ year: 1, month: 1, quantity: makeYield(2, 3) }], rubber: [{ year: 1, month: 1, quantity: makeYield(1, 1) }] };
   const snapshot = structuredClone(held);
   const crop = ready(kind);
   useGameStore.setState({ crops: [crop], produceInventory: held });
   expect(state().collectCropProduce(crop.id)).toBe(true);
-  expect(state().produceInventory).toEqual({ ...held, [kind]: makeYield(3) });
+  expect(state().produceInventory).toEqual({ ...held, [kind]: [{ year: 1, month: 1, quantity: makeYield(3) }] });
   expect(held).toEqual(snapshot);
   if (kind === "coconut" || kind === "fruit") {
     expect(state().crops[0]).toMatchObject({ id: crop.id, lifecycle: {
@@ -62,4 +62,17 @@ it.each(["rice", "corn", "coconut", "fruit"] as const)("accumulates mixed invent
   const before = state();
   expect(state().collectCropProduce(crop.id)).toBe(false);
   expect(state()).toBe(before);
+});
+
+it("groups ten parcels by the collection month and preserves them on a later collection", () => {
+  vi.spyOn(cash, "getCropYield").mockReturnValue(makeYield(0, 3));
+  const crops = Array.from({ length: 11 }, (_, i) => ({ ...ready("rice"), id: "rice-" + i }));
+  useGameStore.setState({ crops, year: 2, month: 5 });
+  for (const crop of crops.slice(0, 10)) expect(state().collectCropProduce(crop.id)).toBe(true);
+  useGameStore.setState({ month: 6 });
+  expect(state().collectCropProduce(crops[10].id)).toBe(true);
+  expect(state().produceInventory.rice).toEqual([
+    { year: 2, month: 5, quantity: makeYield(3) },
+    { year: 2, month: 6, quantity: makeYield(0, 3) },
+  ]);
 });

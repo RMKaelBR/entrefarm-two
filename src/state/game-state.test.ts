@@ -87,7 +87,7 @@ describe("game lifecycle", () => {
     const firstChildIds = useGameStore.getState().children.map((child) => child.id);
 
     useGameStore.setState({
-      produceInventory: { ...createProduceInventory(), rice: makeYield(2, 3), rubber: makeYield(1) },
+      produceInventory: { ...createProduceInventory(), rice: [{ year: 1, month: 1, quantity: makeYield(2, 3) }], rubber: [{ year: 1, month: 1, quantity: makeYield(1) }] },
       year: 7,
       wallet: { gold: 3, silver: 4 },
     });
@@ -239,7 +239,7 @@ describe("owned land store actions", () => {
   });
 
   it("resets to an active new game with fresh lands and children", () => {
-    const beforeInventory = { ...createProduceInventory(), corn: makeYield(3), fruit: makeYield(2, 3) };
+    const beforeInventory = { ...createProduceInventory(), corn: [{ year: 1, month: 1, quantity: makeYield(3) }], fruit: [{ year: 1, month: 1, quantity: makeYield(2, 3) }] };
     useGameStore.getState().startNewGame();
     const beforeReset = useGameStore.getState();
     const beforeMap = getLandMap(beforeReset.lands, beforeReset.unownedLands);

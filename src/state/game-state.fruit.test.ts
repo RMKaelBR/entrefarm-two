@@ -1,4 +1,4 @@
-import { createProduceInventory } from "@/game-data/crop/produce-functions";
+import { createProduceInventory, totalProduce } from "@/game-data/crop/produce-functions";
 import { makeYield } from "@/game-data/yield/calculate-yield";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCrop } from "@/game-data/crop/crop-functions";
@@ -102,7 +102,7 @@ describe("fruit store lifecycle", () => {
     }
     expect(tree()).toMatchObject({ id, landId: initial.landId, startedYear: 1, startedMonth: 1 });
     expect(state().cropPlantingHistory).toHaveLength(1);
-    expect(state().produceInventory.fruit).toEqual(makeYield(16));
+    expect(totalProduce(state().produceInventory.fruit)).toEqual(makeYield(16));
     expect(state().wallet).toEqual({ gold: 975, silver: 9 });
     expect(state().bank).toEqual({ gold: 7, silver: 3 });
     expect(random).not.toHaveBeenCalled();
@@ -155,7 +155,7 @@ describe("fruit store lifecycle", () => {
       rejected(() => state().fundCropProduction(id, task));
     }
     expect(state().collectCropProduce(id)).toBe(true);
-    expect(state().produceInventory.fruit).toEqual(makeYield(3));
+    expect(totalProduce(state().produceInventory.fruit)).toEqual(makeYield(3));
     expect(state().bank).toEqual({ gold: 7, silver: 3 });
   });
   it("discards partial production payments at loss without refunds or resting", () => {

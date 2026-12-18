@@ -446,8 +446,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             const payment = prepareCropProduction(crop, task);
             if (!payment || !hasWholeGold(state.wallet, payment.cost)) return state;
             const collected = payment.collectedProduce;
+            const calendar = { year: state.year, month: state.month };
             const produceInventory = collected
-                ? addProduceToInventory(state.produceInventory, collected.kind, collected.quantity)
+                ? addProduceToInventory(state.produceInventory, collected.kind, collected.quantity, calendar)
                 : state.produceInventory;
             committed = true;
             return {
@@ -465,11 +466,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         set((state) => {
             const crop = state.crops.find((item) => item.id === cropId);
             if (!crop) return state;
+            const calendar = { year: state.year, month: state.month };
             if (crop.kind === "coconut") {
                 const adult = crop.lifecycle;
                 if (adult.phase !== "adult" || !canCollectCoconut(adult)) return state;
                 const quantity = coconutYield(adult);
-                const produceInventory = addProduceToInventory(state.produceInventory, "coconut", quantity);
+                const produceInventory = addProduceToInventory(state.produceInventory, "coconut", quantity, calendar);
                 committed = true;
                 return {
                     ...state,
@@ -482,7 +484,7 @@ export const useGameStore = create<GameState>((set, get) => ({
                 const adult = crop.lifecycle;
                 if (adult.phase !== "adult" || !canCollectFruit(adult)) return state;
                 const quantity = fruitYield(adult);
-                const produceInventory = addProduceToInventory(state.produceInventory, "fruit", quantity);
+                const produceInventory = addProduceToInventory(state.produceInventory, "fruit", quantity, calendar);
                 committed = true;
                 return {
                     ...state,
@@ -494,7 +496,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
             if (crop.kind === "rubber" || crop.kind === "coffee" || crop.kind === "cacao" || crop.kind === "banana" || crop.kind === "abaca") return state;
             if (!isCashCropMature(crop) || !isCropProductionPaid(crop)) return state;
-            const produceInventory = addProduceToInventory(state.produceInventory, crop.kind, getCropYield(crop));
+            const produceInventory = addProduceToInventory(state.produceInventory, crop.kind, getCropYield(crop), calendar);
             committed = true;
             return {
                 ...state,

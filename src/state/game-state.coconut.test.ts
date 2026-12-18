@@ -1,4 +1,4 @@
-import { createProduceInventory } from "@/game-data/crop/produce-functions";
+import { createProduceInventory, totalProduce } from "@/game-data/crop/produce-functions";
 import { makeYield } from "@/game-data/yield/calculate-yield";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCrop } from "@/game-data/crop/crop-functions";
@@ -110,7 +110,7 @@ describe("coconut store lifecycle", () => {
       expect(tree().lifecycle).toMatchObject({ stage: "growing", cycleMonth: 1 });
     }
     expect(tree()).toMatchObject({ id: identity.id, landId: identity.landId, startedYear: 1, startedMonth: 1 });
-    expect(state().produceInventory.coconut).toEqual(makeYield(6));
+    expect(totalProduce(state().produceInventory.coconut)).toEqual(makeYield(6));
     expect(state().cropPlantingHistory).toHaveLength(1);
     expect(state().wallet.gold).toBe(986);
     expect(state().bank).toEqual({ gold: 7, silver: 3 });
@@ -239,7 +239,7 @@ describe("coconut store lifecycle", () => {
     rejected(() => state().collectCropProduce(id));
     expect(state().fundCropProduction(id, "hauling")).toBe(true);
     expect(state().collectCropProduce(id)).toBe(true);
-    expect(state().produceInventory.coconut).toEqual(makeYield(2));
+    expect(totalProduce(state().produceInventory.coconut)).toEqual(makeYield(2));
     expect(tree().lifecycle).toMatchObject({ stage: "resting", progress: 0, payments: [] });
     state().advanceWorldTime();
     expect(tree().lifecycle).toMatchObject({ cycleMonth: 1, payments: [] });
@@ -292,6 +292,6 @@ describe("coconut store lifecycle", () => {
     for (const task of ["harvesting", "hauling", "drying"] as const) expect(state().fundCropProduction(rice.id, task)).toBe(true);
     expect(state().collectCropProduce(rice.id)).toBe(true);
     expect(state().crops.map((c) => c.id)).toEqual([id, corn.id]);
-    expect(state().produceInventory).toEqual({ ...createProduceInventory(), rice: makeYield(2) });
+    expect(state().produceInventory).toEqual({ ...createProduceInventory(), rice: [{ year: 1, month: 4, quantity: makeYield(2) }] });
   });
 });

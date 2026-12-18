@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from "vitest";
 import { abacaNextReadyMonth, tickAbacaAdult } from "@/game-data/crop/abaca-functions";
 import type { AbacaAdult, AbacaCrop } from "@/game-data/crop/crop-types";
 import { newLongTermYoung } from "@/game-data/crop/long-term-crop-functions";
-import { createProduceInventory } from "@/game-data/crop/produce-functions";
+import { createProduceInventory, totalProduce } from "@/game-data/crop/produce-functions";
 import { createLand } from "@/game-data/land/land-functions";
 import { createLoan } from "@/game-data/loan/loan-functions";
 import { gold } from "@/game-data/money/calculate-money";
@@ -73,7 +73,7 @@ it("harvests Abaca on A1 with the starting wallet in a standard new game", () =>
 
   expect(adult().harvest?.stage).toBe("ready");
   for (const task of tasks) expect(state().fundCropProduction(id, task)).toBe(true);
-  expect(state().produceInventory.abaca).toEqual(makeYield(0, 5));
+  expect(totalProduce(state().produceInventory.abaca)).toEqual(makeYield(0, 5));
   expect(state().wallet).toEqual(gold(3));
 });
 
@@ -131,7 +131,7 @@ it.each([false, true])("locks the cutting yield and credits once on hauling (lat
   reject(() => state().fundCropProduction("missing", "cutting"));
   if (late) state().advanceWorldTime();
   const quantity = makeYield(0, late ? 4 : 5);
-  update({ produceInventory: { ...state().produceInventory, abaca: makeYield(0, 7) } });
+  update({ produceInventory: { ...state().produceInventory, abaca: [{ year: state().year, month: state().month, quantity: makeYield(0, 7) }] } });
   const held = state().produceInventory;
   const cuttingMonth = late ? 7 : 6;
   for (const [index, task] of tasks.entries()) {
@@ -150,7 +150,7 @@ it.each([false, true])("locks the cutting yield and credits once on hauling (lat
     }
     if (late && task === "drying") state().advanceWorldTime();
   }
-  expect(state().produceInventory.abaca).toEqual(makeYield(1, late ? 1 : 2));
+  expect(totalProduce(state().produceInventory.abaca)).toEqual(makeYield(1, late ? 1 : 2));
   expect(adult().harvest).toBeNull();
   reject(() => state().collectCropProduce(id));
   expect(abacaNextReadyMonth(adult())).toBe(12);

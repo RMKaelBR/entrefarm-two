@@ -1,4 +1,4 @@
-import { createProduceInventory } from "@/game-data/crop/produce-functions";
+import { createProduceInventory, totalProduce } from "@/game-data/crop/produce-functions";
 import { makeYield } from "@/game-data/yield/calculate-yield";
 import type { Crop } from "@/game-data/crop/crop-types";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -63,7 +63,7 @@ describe("irrigated rice store actions", () => {
       bank: { gold: 7, silver: 0 },
       crops: [],
     });
-    expect(useGameStore.getState().produceInventory.rice).toEqual(makeYield(3));
+    expect(totalProduce(useGameStore.getState().produceInventory.rice)).toEqual(makeYield(3));
     expect(useGameStore.getState().cropPlantingHistory).toHaveLength(1);
   });
 
@@ -80,7 +80,7 @@ describe("irrigated rice store actions", () => {
     fundProduction(cropId);
     expect(useGameStore.getState().collectCropProduce(cropId)).toBe(true);
     expect(useGameStore.getState().wallet).toEqual({ gold: 8, silver: 0 });
-    expect(useGameStore.getState().produceInventory.rice).toEqual(makeYield(5));
+    expect(totalProduce(useGameStore.getState().produceInventory.rice)).toEqual(makeYield(5));
   });
 
   it("rejects unaffordable seed even when silver is available", () => {
@@ -223,20 +223,20 @@ describe("irrigated rice store actions", () => {
     }
     expect(useGameStore.getState().wallet).toBe(wallet);
     expect(useGameStore.getState().collectCropProduce(cropId)).toBe(true);
-    expect(useGameStore.getState().produceInventory.rice).toEqual(makeYield(3));
+    expect(totalProduce(useGameStore.getState().produceInventory.rice)).toEqual(makeYield(3));
     expect(useGameStore.getState().startCropPlanting("rice", crop.landId)).toBe(true);
   });
 
   it("retains prior inventory across later harvests", () => {
     useGameStore.setState({
-      produceInventory: { ...createProduceInventory(), rice: makeYield(1) },
+      produceInventory: { ...createProduceInventory(), rice: [{ year: 1, month: 1, quantity: makeYield(1) }] },
     });
     const cropId = prepareDevelopedCrop();
     matureCurrentCrop();
     fundProduction(cropId);
     useGameStore.getState().collectCropProduce(cropId);
 
-    expect(useGameStore.getState().produceInventory.rice).toEqual(makeYield(4));
+    expect(totalProduce(useGameStore.getState().produceInventory.rice)).toEqual(makeYield(4));
   });
 
   it("starts and resets games with fresh crop collections", () => {
@@ -247,7 +247,7 @@ describe("irrigated rice store actions", () => {
       cropPlantingHistory: [
         { cropId: crop.id, kind: "rice", landId: riverland.id, year: 1 },
       ],
-      produceInventory: { ...createProduceInventory(), rice: makeYield(1) },
+      produceInventory: { ...createProduceInventory(), rice: [{ year: 1, month: 1, quantity: makeYield(1) }] },
     });
 
     useGameStore.getState().resetAll();
@@ -311,8 +311,9 @@ describe("irrigated rice store actions", () => {
       expect(useGameStore.getState().collectCropProduce(id)).toBe(false);
       fundProduction(id);
       expect(useGameStore.getState().collectCropProduce(id)).toBe(true);
+      const { year, month } = useGameStore.getState();
       expect(useGameStore.getState().produceInventory).toEqual({
-        ...createProduceInventory(), rice: makeYield((maintenance === 4 ? 4 : 2) + Number(irrigated)),
+        ...createProduceInventory(), rice: [{ year, month, quantity: makeYield((maintenance === 4 ? 4 : 2) + Number(irrigated)) }],
       });
     }
   });
@@ -335,7 +336,7 @@ describe("irrigated rice store actions", () => {
     matureCurrentCrop();
     fundProduction(id);
     expect(state().collectCropProduce(id)).toBe(true);
-    expect(state().produceInventory.rice).toEqual(makeYield(3));
+    expect(totalProduce(state().produceInventory.rice)).toEqual(makeYield(3));
   });
 
   it("rechecks irrigation after an unaffordable completion and rejects a missing parcel", () => {
@@ -361,7 +362,7 @@ describe("irrigated rice store actions", () => {
     matureCurrentCrop();
     fundProduction(id);
     expect(state().collectCropProduce(id)).toBe(true);
-    expect(state().produceInventory.rice).toEqual(makeYield(3));
+    expect(totalProduce(state().produceInventory.rice)).toEqual(makeYield(3));
   });
 
   it.each([0, 1, 2])("keeps irrigation added after %s growth advances for the next planting", (advances) => {
@@ -376,7 +377,7 @@ describe("irrigated rice store actions", () => {
     for (let i = advances; i < 2; i++) state().advanceWorldTime();
     fundProduction(id);
     expect(state().collectCropProduce(id)).toBe(true);
-    expect(state().produceInventory.rice).toEqual(makeYield(2));
+    expect(totalProduce(state().produceInventory.rice)).toEqual(makeYield(2));
     expect(state().startCropPlanting("rice", land.id)).toBe(true);
     const next = state().crops[0];
     expect(next.id).not.toBe(id);
@@ -389,7 +390,7 @@ describe("irrigated rice store actions", () => {
     matureCurrentCrop();
     fundProduction(next.id);
     expect(state().collectCropProduce(next.id)).toBe(true);
-    expect(state().produceInventory.rice).toEqual(makeYield(5));
+    expect(totalProduce(state().produceInventory.rice)).toEqual(makeYield(5));
   });
 
   it("keeps staggered parcels independent after irrigation is removed in test state", () => {
@@ -412,11 +413,11 @@ describe("irrigated rice store actions", () => {
     expect(state().crops[0]).toMatchObject({ irrigationBonus: true, maintenancePaid: 1, maturity: { timeTokens: 2 } });
     expect(state().crops[1]).toMatchObject({ irrigationBonus: false, maturity: { timeTokens: 1 } });
     expect(state().collectCropProduce(firstId)).toBe(true);
-    expect(state().produceInventory.rice).toEqual(makeYield(3));
+    expect(totalProduce(state().produceInventory.rice)).toEqual(makeYield(3));
     state().advanceWorldTime();
     fundProduction(secondId);
     expect(state().collectCropProduce(secondId)).toBe(true);
-    expect(state().produceInventory.rice).toEqual(makeYield(5));
+    expect(totalProduce(state().produceInventory.rice)).toEqual(makeYield(5));
   });
 
   it("accepts cleared Forested Plains and rejects unknown parcel IDs without spending", () => {

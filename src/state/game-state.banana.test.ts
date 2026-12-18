@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createProduceInventory } from "@/game-data/crop/produce-functions";
+import { createProduceInventory, totalProduce } from "@/game-data/crop/produce-functions";
 import { newBananaAdultCycle } from "@/game-data/crop/banana-functions";
 import { newLongTermYoung } from "@/game-data/crop/long-term-crop-functions";
 import { makeYield } from "@/game-data/yield/calculate-yield";
@@ -64,8 +64,8 @@ describe("banana game state", () => {
     expect(state().wallet.gold).toBe(7);
     expect(state().fundCropProduction(id, "hauling")).toBe(true);
     expect(state().wallet.gold).toBe(4);
-    expect(state().produceInventory.banana).toEqual(makeYield(6));
+    expect(totalProduce(state().produceInventory.banana)).toEqual(makeYield(6));
     expect(state().fundCropProduction(id, "hauling")).toBe(false);
-    expect(state().produceInventory.banana).toEqual(makeYield(6));
+    expect(totalProduce(state().produceInventory.banana)).toEqual(makeYield(6));
   });
 });
